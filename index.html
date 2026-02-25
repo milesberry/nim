@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nim</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #0d1117;
+      --surface: #161b22;
+      --border:  #30363d;
+      --text:    #e6edf3;
+      --muted:   #8b949e;
+      --blue:    #58a6ff;
+      --red:     #f85149;
+      --amber:   #e3b341;
+      --green:   #3fb950;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 28px 16px 48px;
+    }
+
+    /* ── Header ─────────────────────────────── */
+    header { text-align: center; margin-bottom: 28px; }
+
+    h1 {
+      font-size: clamp(2.4rem, 9vw, 3.8rem);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      color: var(--blue);
+    }
+
+    .tagline {
+      color: var(--muted);
+      font-size: 0.9em;
+      margin-top: 6px;
+      line-height: 1.5;
+    }
+
+    /* ── Game wrapper ────────────────────────── */
+    .game { width: 100%; max-width: 460px; }
+
+    /* ── Status bar ──────────────────────────── */
+    .status {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 16px;
+      text-align: center;
+      font-size: 0.95em;
+      min-height: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 24px;
+      transition: border-color 0.3s;
+      line-height: 1.4;
+    }
+
+    /* ── Board ───────────────────────────────── */
+    .board {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .row-num {
+      font-size: 0.8em;
+      color: var(--muted);
+      font-weight: 700;
+      width: 18px;
+      text-align: center;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .stones {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      flex: 1;
+      min-height: 48px;
+      align-items: center;
+    }
+
+    /* Stone: a sphere with radial gradient for 3-D feel */
+    .stone {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.12s ease, box-shadow 0.15s;
+      -webkit-tap-highlight-color: transparent;
+      background: radial-gradient(circle at 38% 35%, #7ecbff 0%, var(--blue) 55%, #1a4a80 100%);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.25);
+    }
+
+    .stone:hover  { transform: scale(1.13); }
+    .stone:active { transform: scale(0.94); }
+
+    /* Selected by human — pulsing red */
+    .stone.selected {
+      background: radial-gradient(circle at 38% 35%, #ff8a85 0%, var(--red) 55%, #7a1a18 100%);
+      animation: pulse 0.65s ease-in-out infinite alternate;
+    }
+
+    /* Highlighted for AI removal — amber */
+    .stone.ai-pick {
+      background: radial-gradient(circle at 38% 35%, #ffe08a 0%, var(--amber) 55%, #7a5200 100%);
+    }
+
+    @keyframes pulse {
+      from { box-shadow: 0 4px 10px rgba(0,0,0,0.5), 0 0 0 0 rgba(248,81,73,0.45); }
+      to   { box-shadow: 0 4px 10px rgba(0,0,0,0.5), 0 0 0 7px rgba(248,81,73,0); }
+    }
+
+    .empty-label {
+      color: var(--muted);
+      font-size: 0.82em;
+      font-style: italic;
+    }
+
+    .row-count {
+      font-size: 0.78em;
+      color: var(--muted);
+      width: 22px;
+      text-align: right;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    /* ── Controls ────────────────────────────── */
+    .controls { display: flex; gap: 10px; }
+
+    .btn {
+      flex: 1;
+      padding: 15px 10px;
+      font-size: 1em;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn:active { transform: scale(0.97); }
+
+    .btn-take {
+      background: var(--red);
+      color: #fff;
+    }
+
+    .btn-take:hover:not(:disabled) { background: #da3633; }
+
+    .btn-take:disabled {
+      background: var(--border);
+      color: var(--muted);
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-reset {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .btn-reset:hover { color: var(--text); border-color: var(--muted); }
+
+    /* ── Hint text ───────────────────────────── */
+    .hint {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.78em;
+      margin-top: 14px;
+      line-height: 1.5;
+    }
+
+    /* ── Modal ───────────────────────────────── */
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      z-index: 10;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(3px);
+    }
+
+    .overlay.show { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 36px 28px;
+      text-align: center;
+      max-width: 310px;
+      width: 90%;
+      animation: pop 0.22s ease-out;
+    }
+
+    @keyframes pop {
+      from { transform: scale(0.82); opacity: 0; }
+      to   { transform: scale(1);    opacity: 1; }
+    }
+
+    .modal h2   { font-size: 2em; margin-bottom: 10px; }
+    .modal p    { color: var(--muted); margin-bottom: 24px; line-height: 1.5; }
+    .modal .btn { width: 100%; flex: none; }
+
+    .win  { color: var(--green); }
+    .lose { color: var(--red); }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Nim</h1>
+  <p class="tagline">Take any number of stones from one row per turn.<br>The player who takes the last stone wins.</p>
+</header>
+
+<main class="game">
+  <div class="status" id="status">Your turn — tap a stone to select</div>
+  <div class="board" id="board"></div>
+  <div class="controls">
+    <button class="btn btn-take" id="take-btn" disabled>Take</button>
+    <button class="btn btn-reset" id="reset-btn">New game</button>
+  </div>
+  <p class="hint">Tap any stone in a row — it and all stones to its right will be selected.<br>Tap the same stone again to deselect.</p>
+</main>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h2 id="modal-title"></h2>
+    <p  id="modal-body"></p>
+    <button class="btn btn-take" onclick="resetGame()">Play again</button>
+  </div>
+</div>
+
+<script>
+/* ── Config ───────────────────────────────────────── */
+const INIT = [7, 5, 3]; // starting piles (human goes first)
+
+/* ── State ────────────────────────────────────────── */
+let piles, sel, over, busy;
+
+/* ── Nim AI: optimal (perfect) play ──────────────── */
+
+function xorSum(ps) {
+  return ps.reduce((acc, p) => acc ^ p, 0);
+}
+
+function aiMove() {
+  const x = xorSum(piles);
+
+  if (x !== 0) {
+    // Winning position: find a pile to reduce so XOR becomes 0
+    for (let i = 0; i < piles.length; i++) {
+      const target = piles[i] ^ x; // what this pile should become
+      if (target < piles[i]) {
+        return { row: i, take: piles[i] - target };
+      }
+    }
+  }
+
+  // Losing position (XOR already 0): take 1 from the largest non-empty pile
+  const i = piles.indexOf(Math.max(...piles));
+  return { row: i, take: 1 };
+}
+
+/* ── Rendering ────────────────────────────────────── */
+
+function render() {
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+
+  piles.forEach((size, ri) => {
+    const rowEl = document.createElement('div');
+    rowEl.className = 'row';
+
+    // Row number label
+    const num = document.createElement('div');
+    num.className = 'row-num';
+    num.textContent = ri + 1;
+    rowEl.appendChild(num);
+
+    // Stones container
+    const stonesEl = document.createElement('div');
+    stonesEl.className = 'stones';
+
+    const rowSel = (sel.row === ri) ? sel.count : 0;
+
+    if (size === 0) {
+      const empty = document.createElement('span');
+      empty.className = 'empty-label';
+      empty.textContent = 'empty';
+      stonesEl.appendChild(empty);
+    } else {
+      for (let i = 0; i < size; i++) {
+        const stone = document.createElement('div');
+        stone.className = 'stone';
+
+        // Highlight rightmost `rowSel` stones as selected
+        if (i >= size - rowSel) stone.classList.add('selected');
+
+        if (!over && !busy) {
+          stone.addEventListener('click', () => clickStone(ri, i, size));
+        } else {
+          stone.style.cursor = 'default';
+        }
+
+        stonesEl.appendChild(stone);
+      }
+    }
+
+    rowEl.appendChild(stonesEl);
+
+    // Stone count badge
+    if (size > 0) {
+      const cnt = document.createElement('div');
+      cnt.className = 'row-count';
+      cnt.textContent = size;
+      rowEl.appendChild(cnt);
+    }
+
+    board.appendChild(rowEl);
+  });
+
+  // Update Take button label
+  const n = sel.count;
+  const btn = document.getElementById('take-btn');
+  btn.textContent = n > 0 ? `Take ${n}` : 'Take';
+  btn.disabled = n === 0 || over || busy;
+}
+
+/* ── User interaction ─────────────────────────────── */
+
+function clickStone(ri, idx, size) {
+  if (over || busy) return;
+
+  // Clicking stone at index `idx` selects from it to the right end of the row
+  const n = size - idx;
+
+  if (sel.row === ri && sel.count === n) {
+    // Same selection → deselect
+    sel = { row: -1, count: 0 };
+    setStatus('Your turn — tap a stone to select');
+  } else {
+    sel = { row: ri, count: n };
+    setStatus(`${n} stone${n !== 1 ? 's' : ''} selected from row ${ri + 1} — press Take to confirm`);
+  }
+
+  render();
+}
+
+function humanTake() {
+  if (sel.count === 0 || over || busy) return;
+
+  piles[sel.row] -= sel.count;
+  sel = { row: -1, count: 0 };
+  render();
+
+  if (isEmpty()) { endGame(true); return; }
+
+  busy = true;
+  setStatus('Computer is thinking…');
+  setTimeout(doAI, 700);
+}
+
+/* ── AI turn ──────────────────────────────────────── */
+
+function doAI() {
+  const { row, take } = aiMove();
+
+  // Flash the stones the AI will remove in amber before removing them
+  const rowEl = document.querySelectorAll('.row')[row];
+  const stoneEls = [...rowEl.querySelectorAll('.stone')];
+  stoneEls.slice(-take).forEach(s => s.classList.add('ai-pick'));
+
+  const msg = `Computer takes ${take} stone${take !== 1 ? 's' : ''} from row ${row + 1}`;
+  setStatus(msg);
+
+  setTimeout(() => {
+    piles[row] -= take;
+    busy = false;
+    render();
+
+    if (isEmpty()) {
+      endGame(false);
+    } else {
+      setStatus('Your turn — tap a stone to select');
+    }
+  }, 900);
+}
+
+/* ── Win / lose ───────────────────────────────────── */
+
+function isEmpty() {
+  return piles.every(p => p === 0);
+}
+
+function endGame(humanWon) {
+  over = true;
+  render();
+
+  const title = document.getElementById('modal-title');
+  title.className   = humanWon ? 'win' : 'lose';
+  title.textContent = humanWon ? '🎉 You win!' : 'Computer wins';
+
+  document.getElementById('modal-body').textContent = humanWon
+    ? 'You played a perfect game of Nim!'
+    : 'The computer played a perfect game. Try again?';
+
+  document.getElementById('overlay').classList.add('show');
+}
+
+function resetGame() {
+  piles = [...INIT];
+  sel   = { row: -1, count: 0 };
+  over  = false;
+  busy  = false;
+  document.getElementById('overlay').classList.remove('show');
+  setStatus('Your turn — tap a stone to select');
+  render();
+}
+
+function setStatus(msg) {
+  document.getElementById('status').textContent = msg;
+}
+
+/* ── Wire up buttons & start ──────────────────────── */
+document.getElementById('take-btn').addEventListener('click', humanTake);
+document.getElementById('reset-btn').addEventListener('click', resetGame);
+
+resetGame();
+</script>
+</body>
+</html>
