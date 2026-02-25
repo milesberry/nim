@@ -2,7 +2,7 @@
 
 A browser-based Nim game with a perfect-play AI opponent.
 
-**[Play it here](https://yourusername.github.io/nim/)** ← update this link
+**[Play it here](https://milesberry.net/nim/)** 
 
 ## Rules
 
