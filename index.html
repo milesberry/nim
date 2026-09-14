@@ -3,457 +3,2956 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Nim</title>
+  <meta name="description" content="A modern, standalone game of Nim featuring unbeatable Bouton-theorem AI, Misère and Normal rules, custom heaps, and a real-time binary Math Coach.">
+  <meta name="color-scheme" content="light dark">
+  <title>Nim - Mathematical Strategy Game</title>
+  
+  <script>
+    // Inline script to prevent theme flash (FOUC)
+    try {
+      const savedSettings = localStorage.getItem('nim_game_settings_v2') || localStorage.getItem('nim_game_settings_v1');
+      if (savedSettings) {
+        const parsed = JSON.parse(savedSettings);
+        if (parsed.theme === 'dark' || parsed.theme === 'light') {
+          document.documentElement.setAttribute('data-theme', parsed.theme);
+        }
+      }
+    } catch (e) {}
+  </script>
+
   <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+/* ==========================================================================
+   Modern Nim - Design System & Stylesheet (Self-Contained)
+   ========================================================================== */
 
-    :root {
-      --bg:      #0d1117;
-      --surface: #161b22;
-      --border:  #30363d;
-      --text:    #e6edf3;
-      --muted:   #8b949e;
-      --blue:    #58a6ff;
-      --red:     #f85149;
-      --amber:   #e3b341;
-      --green:   #3fb950;
-    }
+:root {
+  color-scheme: light dark;
 
-    body {
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      min-height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 28px 16px 48px;
-    }
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
 
-    /* ── Header ─────────────────────────────── */
-    header { text-align: center; margin-bottom: 28px; }
+  /* Theme colors - Light */
+  --bg-primary-light: #f8fafc;
+  --bg-surface-light: rgba(255, 255, 255, 0.82);
+  --bg-surface-hover-light: rgba(255, 255, 255, 0.95);
+  --bg-card-light: #ffffff;
+  --border-light: rgba(203, 213, 225, 0.8);
+  --border-glow-light: rgba(99, 102, 241, 0.3);
+  --text-primary-light: #0f172a;
+  --text-secondary-light: #475569;
+  --text-muted-light: #94a3b8;
+  --accent-light: #4f46e5;
+  --accent-hover-light: #4338ca;
+  --accent-gradient-light: linear-gradient(135deg, #4f46e5, #7c3aed);
+  --danger-light: #ef4444;
+  --success-light: #10b981;
+  --warning-light: #f59e0b;
+  --token-bg-light: linear-gradient(135deg, #6366f1, #4f46e5);
+  --token-hover-light: linear-gradient(135deg, #f43f5e, #e11d48);
+  --token-selected-light: linear-gradient(135deg, #ef4444, #b91c1c);
+  --token-shadow-light: 0 4px 12px rgba(99, 102, 241, 0.25);
 
-    h1 {
-      font-size: clamp(2.4rem, 9vw, 3.8rem);
-      font-weight: 800;
-      letter-spacing: -0.04em;
-      color: var(--blue);
-    }
+  /* Theme colors - Dark */
+  --bg-primary-dark: #090d16;
+  --bg-surface-dark: rgba(15, 23, 42, 0.75);
+  --bg-surface-hover-dark: rgba(30, 41, 59, 0.85);
+  --bg-card-dark: #111827;
+  --border-dark: rgba(51, 65, 85, 0.6);
+  --border-glow-dark: rgba(129, 140, 248, 0.35);
+  --text-primary-dark: #f8fafc;
+  --text-secondary-dark: #94a3b8;
+  --text-muted-dark: #64748b;
+  --accent-dark: #6366f1;
+  --accent-hover-dark: #818cf8;
+  --accent-gradient-dark: linear-gradient(135deg, #6366f1, #a855f7);
+  --danger-dark: #f87171;
+  --success-dark: #34d399;
+  --warning-dark: #fbbf24;
+  --token-bg-dark: linear-gradient(135deg, #6366f1, #818cf8);
+  --token-hover-dark: linear-gradient(135deg, #fb7185, #f43f5e);
+  --token-selected-dark: linear-gradient(135deg, #f87171, #ef4444);
+  --token-shadow-dark: 0 6px 16px rgba(99, 102, 241, 0.35);
 
-    .tagline {
-      color: var(--muted);
-      font-size: 0.9em;
-      margin-top: 6px;
-      line-height: 1.5;
-    }
+  /* Resolved tokens */
+  --bg-primary: var(--bg-primary-light);
+  --bg-surface: var(--bg-surface-light);
+  --bg-surface-hover: var(--bg-surface-hover-light);
+  --bg-card: var(--bg-card-light);
+  --border: var(--border-light);
+  --border-glow: var(--border-glow-light);
+  --text-primary: var(--text-primary-light);
+  --text-secondary: var(--text-secondary-light);
+  --text-muted: var(--text-muted-light);
+  --accent: var(--accent-light);
+  --accent-hover: var(--accent-hover-light);
+  --accent-gradient: var(--accent-gradient-light);
+  --danger: var(--danger-light);
+  --success: var(--success-light);
+  --warning: var(--warning-light);
+  --token-bg: var(--token-bg-light);
+  --token-hover: var(--token-hover-light);
+  --token-selected: var(--token-selected-light);
+  --token-shadow: var(--token-shadow-light);
 
-    /* ── Game wrapper ────────────────────────── */
-    .game { width: 100%; max-width: 460px; }
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-full: 9999px;
+  --transition-fast: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-normal: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
 
-    /* ── Status bar ──────────────────────────── */
-    .status {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px 16px;
-      text-align: center;
-      font-size: 0.95em;
-      min-height: 50px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 24px;
-      transition: border-color 0.3s;
-      line-height: 1.4;
-    }
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-primary: var(--bg-primary-dark);
+    --bg-surface: var(--bg-surface-dark);
+    --bg-surface-hover: var(--bg-surface-hover-dark);
+    --bg-card: var(--bg-card-dark);
+    --border: var(--border-dark);
+    --border-glow: var(--border-glow-dark);
+    --text-primary: var(--text-primary-dark);
+    --text-secondary: var(--text-secondary-dark);
+    --text-muted: var(--text-muted-dark);
+    --accent: var(--accent-dark);
+    --accent-hover: var(--accent-hover-dark);
+    --accent-gradient: var(--accent-gradient-dark);
+    --danger: var(--danger-dark);
+    --success: var(--success-dark);
+    --warning: var(--warning-dark);
+    --token-bg: var(--token-bg-dark);
+    --token-hover: var(--token-hover-dark);
+    --token-selected: var(--token-selected-dark);
+    --token-shadow: var(--token-shadow-dark);
+  }
+}
 
-    /* ── Board ───────────────────────────────── */
-    .board {
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-      margin-bottom: 24px;
-    }
+html[data-theme='dark'] {
+  --bg-primary: var(--bg-primary-dark);
+  --bg-surface: var(--bg-surface-dark);
+  --bg-surface-hover: var(--bg-surface-hover-dark);
+  --bg-card: var(--bg-card-dark);
+  --border: var(--border-dark);
+  --border-glow: var(--border-glow-dark);
+  --text-primary: var(--text-primary-dark);
+  --text-secondary: var(--text-secondary-dark);
+  --text-muted: var(--text-muted-dark);
+  --accent: var(--accent-dark);
+  --accent-hover: var(--accent-hover-dark);
+  --accent-gradient: var(--accent-gradient-dark);
+  --danger: var(--danger-dark);
+  --success: var(--success-dark);
+  --warning: var(--warning-dark);
+  --token-bg: var(--token-bg-dark);
+  --token-hover: var(--token-hover-dark);
+  --token-selected: var(--token-selected-dark);
+  --token-shadow: var(--token-shadow-dark);
+  color-scheme: dark;
+}
 
-    .row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
+html[data-theme='light'] {
+  --bg-primary: var(--bg-primary-light);
+  --bg-surface: var(--bg-surface-light);
+  --bg-surface-hover: var(--bg-surface-hover-light);
+  --bg-card: var(--bg-card-light);
+  --border: var(--border-light);
+  --border-glow: var(--border-glow-light);
+  --text-primary: var(--text-primary-light);
+  --text-secondary: var(--text-secondary-light);
+  --text-muted: var(--text-muted-light);
+  --accent: var(--accent-light);
+  --accent-hover: var(--accent-hover-light);
+  --accent-gradient: var(--accent-gradient-light);
+  --danger: var(--danger-light);
+  --success: var(--success-light);
+  --warning: var(--warning-light);
+  --token-bg: var(--token-bg-light);
+  --token-hover: var(--token-hover-light);
+  --token-selected: var(--token-selected-light);
+  --token-shadow: var(--token-shadow-light);
+  color-scheme: light;
+}
 
-    .row-num {
-      font-size: 0.8em;
-      color: var(--muted);
-      font-weight: 700;
-      width: 18px;
-      text-align: center;
-      flex-shrink: 0;
-      user-select: none;
-    }
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
 
-    .stones {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 7px;
-      flex: 1;
-      min-height: 48px;
-      align-items: center;
-    }
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-image:
+    radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.08) 0px, transparent 50%),
+    radial-gradient(at 100% 100%, rgba(236, 72, 153, 0.06) 0px, transparent 50%);
+  background-attachment: fixed;
+  transition: background-color var(--transition-normal), color var(--transition-normal);
+  -webkit-font-smoothing: antialiased;
+}
 
-    /* Stone: a sphere with radial gradient for 3-D feel */
-    .stone {
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      cursor: pointer;
-      flex-shrink: 0;
-      transition: transform 0.12s ease, box-shadow 0.15s;
-      -webkit-tap-highlight-color: transparent;
-      background: radial-gradient(circle at 38% 35%, #7ecbff 0%, var(--blue) 55%, #1a4a80 100%);
-      box-shadow: 0 4px 10px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.25);
-    }
+.app-container {
+  max-width: 1080px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 1.25rem 1rem 3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  flex: 1;
+}
 
-    .stone:hover  { transform: scale(1.13); }
-    .stone:active { transform: scale(0.94); }
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  background: var(--bg-surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+}
 
-    /* Selected by human — pulsing red */
-    .stone.selected {
-      background: radial-gradient(circle at 38% 35%, #ff8a85 0%, var(--red) 55%, #7a1a18 100%);
-      animation: pulse 0.65s ease-in-out infinite alternate;
-    }
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
 
-    /* Highlighted for AI removal — amber */
-    .stone.ai-pick {
-      background: radial-gradient(circle at 38% 35%, #ffe08a 0%, var(--amber) 55%, #7a5200 100%);
-    }
+.logo-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: var(--accent-gradient);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 1.25rem;
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+}
 
-    @keyframes pulse {
-      from { box-shadow: 0 4px 10px rgba(0,0,0,0.5), 0 0 0 0 rgba(248,81,73,0.45); }
-      to   { box-shadow: 0 4px 10px rgba(0,0,0,0.5), 0 0 0 7px rgba(248,81,73,0); }
-    }
+.brand h1 {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  background: var(--accent-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
 
-    .empty-label {
-      color: var(--muted);
-      font-size: 0.82em;
-      font-style: italic;
-    }
+.brand .tagline {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
 
-    .row-count {
-      font-size: 0.78em;
-      color: var(--muted);
-      width: 22px;
-      text-align: right;
-      flex-shrink: 0;
-      user-select: none;
-    }
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
 
-    /* ── Controls ────────────────────────────── */
-    .controls { display: flex; gap: 10px; }
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
 
-    .btn {
-      flex: 1;
-      padding: 15px 10px;
-      font-size: 1em;
-      font-weight: 600;
-      border: none;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: background 0.15s, transform 0.1s;
-      -webkit-tap-highlight-color: transparent;
-    }
+.icon-button:hover {
+  background: var(--bg-surface-hover);
+  color: var(--text-primary);
+  border-color: var(--border-glow);
+  transform: translateY(-1px);
+}
 
-    .btn:active { transform: scale(0.97); }
+.icon-button:active {
+  transform: translateY(0);
+}
 
-    .btn-take {
-      background: var(--red);
-      color: #fff;
-    }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1.1rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+  user-select: none;
+}
 
-    .btn-take:hover:not(:disabled) { background: #da3633; }
+.btn-primary {
+  background: var(--accent-gradient);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+}
 
-    .btn-take:disabled {
-      background: var(--border);
-      color: var(--muted);
-      cursor: not-allowed;
-      transform: none;
-    }
+.btn-primary:hover:not(:disabled) {
+  box-shadow: 0 6px 18px rgba(99, 102, 241, 0.5);
+  transform: translateY(-1px);
+}
 
-    .btn-reset {
-      background: var(--surface);
-      color: var(--muted);
-      border: 1px solid var(--border);
-    }
+.btn-secondary {
+  background: var(--bg-card);
+  border-color: var(--border);
+  color: var(--text-primary);
+}
 
-    .btn-reset:hover { color: var(--text); border-color: var(--muted); }
+.btn-secondary:hover:not(:disabled) {
+  background: var(--bg-surface-hover);
+  border-color: var(--border-glow);
+  transform: translateY(-1px);
+}
 
-    /* ── Hint text ───────────────────────────── */
-    .hint {
-      text-align: center;
-      color: var(--muted);
-      font-size: 0.78em;
-      margin-top: 14px;
-      line-height: 1.5;
-    }
+.btn-danger {
+  background: var(--danger);
+  color: #ffffff;
+}
 
-    /* ── Modal ───────────────────────────────── */
-    .overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.75);
-      z-index: 10;
-      align-items: center;
-      justify-content: center;
-      backdrop-filter: blur(3px);
-    }
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: none !important;
+}
 
-    .overlay.show { display: flex; }
+.game-settings-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1.25rem;
+  background: var(--bg-surface);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
 
-    .modal {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 36px 28px;
-      text-align: center;
-      max-width: 310px;
-      width: 90%;
-      animation: pop 0.22s ease-out;
-    }
+.segmented-control {
+  display: inline-flex;
+  background: rgba(0, 0, 0, 0.05);
+  padding: 3px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  gap: 2px;
+}
 
-    @keyframes pop {
-      from { transform: scale(0.82); opacity: 0; }
-      to   { transform: scale(1);    opacity: 1; }
-    }
+html[data-theme='dark'] .segmented-control {
+  background: rgba(0, 0, 0, 0.35);
+}
 
-    .modal h2   { font-size: 2em; margin-bottom: 10px; }
-    .modal p    { color: var(--muted); margin-bottom: 24px; line-height: 1.5; }
-    .modal .btn { width: 100%; flex: none; }
+.segmented-control button {
+  background: transparent;
+  border: none;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
 
-    .win  { color: var(--green); }
-    .lose { color: var(--red); }
+.segmented-control button.active {
+  background: var(--bg-card);
+  color: var(--accent);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.pill-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: var(--radius-full);
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: rgba(99, 102, 241, 0.1);
+  color: var(--accent);
+  border: 1px solid rgba(99, 102, 241, 0.2);
+}
+
+.pill-badge.clickable {
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.pill-badge.clickable:hover {
+  background: rgba(99, 102, 241, 0.2);
+}
+
+.game-status-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  background: var(--bg-surface);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  position: relative;
+  overflow: hidden;
+}
+
+.turn-indicator {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.turn-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  background: var(--bg-card);
+  border: 2px solid var(--border);
+  transition: all var(--transition-normal);
+  flex-shrink: 0;
+}
+
+.turn-avatar.player1 {
+  border-color: #6366f1;
+  box-shadow: 0 0 14px rgba(99, 102, 241, 0.4);
+}
+
+.turn-avatar.player2 {
+  border-color: #ec4899;
+  box-shadow: 0 0 14px rgba(236, 72, 153, 0.4);
+}
+
+.turn-avatar.thinking {
+  animation: pulse-ring 1.4s infinite;
+}
+
+@keyframes pulse-ring {
+  0% { transform: scale(0.96); box-shadow: 0 0 0 0 rgba(236, 72, 153, 0.6); }
+  70% { transform: scale(1.05); box-shadow: 0 0 0 12px rgba(236, 72, 153, 0); }
+  100% { transform: scale(0.96); box-shadow: 0 0 0 0 rgba(236, 72, 153, 0); }
+}
+
+.turn-text h2 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.turn-text p {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.status-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.heaps-board {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1.5rem;
+  background: var(--bg-surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.05);
+  min-height: 280px;
+  justify-content: center;
+}
+
+.heap-row {
+  display: grid;
+  grid-template-columns: 100px 1fr auto;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 0.75rem 1rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  transition: border-color var(--transition-fast), background var(--transition-fast), transform var(--transition-fast);
+}
+
+.heap-row.active-selection {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+  transform: scale(1.008);
+}
+
+.heap-row.disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.heap-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.heap-label {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.heap-count-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.tokens-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: center;
+}
+
+.token {
+  width: 32px;
+  height: 48px;
+  border-radius: 8px;
+  background: var(--token-bg);
+  box-shadow: var(--token-shadow);
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  position: relative;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), filter var(--transition-fast), background var(--transition-fast);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.token::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  right: 4px;
+  height: 40%;
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.4), transparent);
+  pointer-events: none;
+}
+
+.token:hover {
+  transform: translateY(-4px) scale(1.06);
+}
+
+.token.hover-take {
+  background: var(--token-hover);
+  box-shadow: 0 8px 18px rgba(244, 63, 94, 0.5);
+  transform: translateY(-6px) scale(1.08);
+  filter: brightness(1.1);
+}
+
+.token.selected-take {
+  background: var(--token-selected);
+  box-shadow: 0 0 0 2px #ffffff, 0 8px 20px rgba(239, 68, 68, 0.6);
+  transform: translateY(-6px) scale(1.08);
+  animation: jiggle 0.4s ease;
+}
+
+@keyframes jiggle {
+  0%, 100% { transform: translateY(-6px) scale(1.08) rotate(0deg); }
+  25% { transform: translateY(-6px) scale(1.08) rotate(-3deg); }
+  75% { transform: translateY(-6px) scale(1.08) rotate(3deg); }
+}
+
+.token.removing {
+  animation: token-pop-out 0.28s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes token-pop-out {
+  0% { transform: translateY(0) scale(1); opacity: 1; }
+  50% { transform: translateY(-16px) scale(1.2); opacity: 0.8; }
+  100% { transform: translateY(12px) scale(0); opacity: 0; }
+}
+
+.heap-quick-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.btn-mini {
+  padding: 0.3rem 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.btn-mini:hover {
+  background: var(--bg-surface-hover);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.action-stage-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  background: var(--bg-surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+}
+
+.stage-info {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.stage-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.math-coach-panel {
+  background: var(--bg-surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  transition: all var(--transition-normal);
+}
+
+.coach-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  user-select: none;
+}
+
+.coach-title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.coach-content {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+}
+
+.coach-content.hidden {
+  display: none;
+}
+
+.binary-table-wrapper {
+  overflow-x: auto;
+}
+
+.binary-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+.binary-table th,
+.binary-table td {
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--border);
+}
+
+.binary-table th {
+  background: rgba(0, 0, 0, 0.04);
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.78rem;
+}
+
+html[data-theme='dark'] .binary-table th {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.bit-cell {
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.bit-cell.bit-1 {
+  color: var(--accent);
+}
+
+.bit-cell.bit-0 {
+  color: var(--text-muted);
+  opacity: 0.45;
+}
+
+.binary-table tr.sum-row {
+  background: rgba(99, 102, 241, 0.08);
+  font-weight: 800;
+}
+
+.sum-parity-odd {
+  color: var(--danger);
+  animation: pulse-text 1.5s infinite;
+}
+
+.sum-parity-even {
+  color: var(--success);
+}
+
+@keyframes pulse-text {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+.coach-callout {
+  padding: 0.85rem 1.1rem;
+  border-radius: var(--radius-md);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  background: rgba(99, 102, 241, 0.08);
+  border-left: 4px solid var(--accent);
+  color: var(--text-primary);
+}
+
+.coach-callout.winning {
+  background: rgba(16, 185, 129, 0.08);
+  border-left-color: var(--success);
+}
+
+.coach-callout.losing {
+  background: rgba(239, 68, 68, 0.08);
+  border-left-color: var(--danger);
+}
+
+dialog {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+  max-width: 580px;
+  width: calc(100% - 2rem);
+  margin: auto;
+  padding: 0;
+  outline: none;
+}
+
+dialog::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-header h3 {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.modal-body {
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.02);
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.form-group label {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.form-help {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.form-select, .form-input {
+  padding: 0.65rem 0.9rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.88rem;
+  outline: none;
+  transition: border-color var(--transition-fast);
+}
+
+.form-select:focus, .form-input:focus {
+  border-color: var(--accent);
+}
+
+.custom-heaps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.custom-heap-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.custom-heap-item span {
+  width: 65px;
+  font-weight: 600;
+  font-size: 0.84rem;
+}
+
+.custom-heap-item input[type="range"] {
+  flex: 1;
+}
+
+.custom-heap-item .count-display {
+  width: 32px;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 1rem;
+}
+
+.stat-box {
+  padding: 1rem;
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  text-align: center;
+}
+
+.stat-value {
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: var(--accent);
+  font-family: var(--font-mono);
+}
+
+.stat-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-top: 0.25rem;
+}
+
+.move-history-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 1rem 1.25rem;
+}
+
+.history-header {
+  font-size: 0.88rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+  color: var(--text-secondary);
+}
+
+.history-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.35rem;
+  max-height: 120px;
+  overflow-y: auto;
+  font-size: 0.8rem;
+  font-family: var(--font-mono);
+}
+
+.history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius-sm);
+  background: rgba(0, 0, 0, 0.03);
+}
+
+html[data-theme='dark'] .history-item {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.rules-article {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.rules-article h4 {
+  font-size: 1.05rem;
+  color: var(--accent);
+  margin-top: 0.5rem;
+}
+
+.rules-article ul, .rules-article ol {
+  padding-left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.rules-article code {
+  font-family: var(--font-mono);
+  background: rgba(99, 102, 241, 0.12);
+  padding: 0.15rem 0.35rem;
+  border-radius: 4px;
+  font-size: 0.85em;
+}
+
+.toast-container {
+  position: fixed;
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  z-index: 10000;
+  pointer-events: none;
+}
+
+.toast {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  padding: 0.6rem 1.25rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+  animation: toast-in 0.25s ease forwards;
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 640px) {
+  .app-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .header-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .heap-row {
+    grid-template-columns: 80px 1fr;
+    gap: 0.75rem;
+  }
+  .heap-quick-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+  .token {
+    width: 26px;
+    height: 40px;
+  }
+  .game-status-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .status-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
   </style>
 </head>
 <body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="logo-icon" aria-hidden="true">N</div>
+        <div>
+          <h1>Nim</h1>
+          <div class="tagline">The Ancient Game of Pure Strategy</div>
+        </div>
+      </div>
 
-<header>
-  <h1>Nim</h1>
-  <p class="tagline">Take any number of stones from one row per turn.<br>The player who takes the last stone wins.</p>
-</header>
+      <div class="header-actions">
+        <button id="btn-open-rules" class="icon-button" title="How to Play &amp; Secret of Nim" aria-label="Rules and mathematical secrets">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+        </button>
 
-<main class="game">
-  <div class="status" id="status">Your turn — tap a stone to select</div>
-  <div class="board" id="board"></div>
-  <div class="controls">
-    <button class="btn btn-take" id="take-btn" disabled>Take</button>
-    <button class="btn btn-reset" id="reset-btn">New game</button>
+        <button id="btn-open-stats" class="icon-button" title="Match Statistics" aria-label="View match statistics">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10"></path><path d="M12 20V4"></path><path d="M6 20v-6"></path></svg>
+        </button>
+
+        <button id="btn-open-settings" class="icon-button" title="Game Settings &amp; Custom Board" aria-label="Configure game settings">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        </button>
+
+        <button id="btn-toggle-sound" class="icon-button" title="Toggle Sound" aria-label="Toggle sound effects">
+          <svg id="icon-sound-on" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+          <svg id="icon-sound-off" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
+        </button>
+
+        <button id="btn-toggle-theme" class="icon-button" title="Toggle Theme" aria-label="Toggle color theme">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Quick Settings & Mode Bar -->
+    <nav class="game-settings-bar" aria-label="Game Configuration Controls">
+      <div class="segmented-control" id="control-game-mode">
+        <button type="button" data-mode="ai" class="active" id="btn-mode-ai">🤖 Vs AI</button>
+        <button type="button" data-mode="pvp" id="btn-mode-pvp">👥 2 Players</button>
+      </div>
+
+      <div class="segmented-control" id="control-ai-difficulty">
+        <button type="button" data-diff="easy" id="btn-diff-easy">Novice</button>
+        <button type="button" data-diff="medium" id="btn-diff-medium">Tactician</button>
+        <button type="button" data-diff="master" class="active" id="btn-diff-master">Grandmaster</button>
+      </div>
+
+      <div class="pill-badge clickable" id="badge-play-type" title="Click to change play convention">
+        <span id="play-type-text">Rule: Normal (Last takes wins)</span>
+      </div>
+
+      <select id="select-preset" class="form-select" aria-label="Board layout preset">
+        <option value="tower" selected>Tower (3 - 5 - 7)</option>
+        <option value="classic">Classic (3 - 4 - 5)</option>
+        <option value="pyramid">Pyramid (1 - 3 - 5 - 7)</option>
+        <option value="quick">Quick (2 - 3 - 4)</option>
+        <option value="duel">Duel (1 - 2 - 3)</option>
+        <option value="fibonacci">Fibonacci (1 - 2 - 3 - 5)</option>
+        <option value="custom">Custom Heaps...</option>
+      </select>
+    </nav>
+
+    <!-- Status / Turn Display -->
+    <section class="game-status-card" aria-live="polite">
+      <div class="turn-indicator">
+        <div id="turn-avatar" class="turn-avatar player1">👤</div>
+        <div class="turn-text">
+          <h2 id="turn-title">Your Turn</h2>
+          <p id="turn-subtitle">Select tokens from any one heap to remove</p>
+        </div>
+      </div>
+
+      <div class="status-actions">
+        <button id="btn-undo" class="btn btn-secondary" disabled title="Undo last move (Ctrl+Z)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"></path><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path></svg>
+          Undo
+        </button>
+        <button id="btn-restart" class="btn btn-secondary" title="Restart current layout">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+          Restart
+        </button>
+      </div>
+    </section>
+
+    <!-- Interactive Heaps Arena -->
+    <main class="heaps-board" id="heaps-board" aria-label="Game board heaps">
+    </main>
+
+    <!-- Staged Action Bar -->
+    <section class="action-stage-bar" id="action-stage-bar">
+      <div class="stage-info">
+        <span id="stage-message">Click on any token to stage your move.</span>
+      </div>
+      <div class="stage-buttons">
+        <button id="btn-cancel-stage" class="btn btn-secondary" style="display: none;">Cancel</button>
+        <button id="btn-confirm-move" class="btn btn-primary" disabled>
+          Confirm Move
+        </button>
+      </div>
+    </section>
+
+    <!-- Math Coach / Live Nim-Sum Drawer -->
+    <section class="math-coach-panel" id="math-coach-panel">
+      <div class="coach-header" id="coach-toggle-btn" role="button" tabindex="0" aria-expanded="false" aria-controls="coach-content">
+        <div class="coach-title">
+          <span>🧠</span>
+          <span>Math Coach &amp; Binary Analyzer</span>
+          <span class="pill-badge" id="coach-status-pill">OFF</span>
+        </div>
+        <div class="coach-toggle-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+        </div>
+      </div>
+
+      <div class="coach-content hidden" id="coach-content">
+        <p style="font-size: 0.85rem; color: var(--text-secondary);">
+          <strong>Bouton's Theorem (1901):</strong> A player has a forced winning strategy if and only if the XOR sum (Nim-sum) of heap sizes is non-zero. If the Nim-sum is 0, every column in binary has an even number of 1s (balanced).
+        </p>
+
+        <div class="binary-table-wrapper">
+          <table class="binary-table" id="binary-table">
+          </table>
+        </div>
+
+        <div class="coach-callout" id="coach-advice">
+          Calculating position analysis...
+        </div>
+
+        <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
+          <button id="btn-apply-hint" class="btn btn-secondary" style="font-size: 0.8rem;">
+            💡 Apply Optimal Move
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Recent Moves History -->
+    <section class="move-history-card">
+      <div class="history-header">Move History</div>
+      <ul class="history-list" id="history-list">
+        <li style="color: var(--text-muted); font-style: italic;">Game started. No moves made yet.</li>
+      </ul>
+    </section>
   </div>
-  <p class="hint">Tap any stone in a row — it and all stones to its right will be selected.<br>Tap the same stone again to deselect.</p>
-</main>
 
-<div class="overlay" id="overlay">
-  <div class="modal">
-    <h2 id="modal-title"></h2>
-    <p  id="modal-body"></p>
-    <button class="btn btn-take" onclick="resetGame()">Play again</button>
-  </div>
-</div>
+  <!-- Game Over Celebration Modal -->
+  <dialog id="dialog-gameover" aria-labelledby="gameover-title">
+    <div class="modal-header">
+      <h3 id="gameover-title">Game Over!</h3>
+    </div>
+    <div class="modal-body" style="text-align: center; gap: 1rem;">
+      <div id="gameover-icon" style="font-size: 4rem;">🏆</div>
+      <h2 id="gameover-winner-text" style="font-size: 1.5rem; font-weight: 800;">Player 1 Wins!</h2>
+      <p id="gameover-detail-text" style="color: var(--text-secondary); font-size: 0.95rem;">
+        Misère Rule: The opponent took the final token and lost.
+      </p>
+    </div>
+    <div class="modal-footer">
+      <button id="btn-gameover-review" class="btn btn-secondary">Review Board</button>
+      <button id="btn-gameover-play-again" class="btn btn-primary">Play Again</button>
+    </div>
+  </dialog>
 
-<script>
-/* ── Config ───────────────────────────────────────── */
-const INIT = [7, 5, 3]; // starting piles (human goes first)
+  <!-- Settings & Custom Board Modal -->
+  <dialog id="dialog-settings" aria-labelledby="settings-title">
+    <div class="modal-header">
+      <h3 id="settings-title">Game Settings &amp; Custom Board</h3>
+      <button type="button" class="icon-button close-dialog" aria-label="Close dialog">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label for="setting-play-type">Rule Convention</label>
+        <select id="setting-play-type" class="form-select">
+          <option value="normal" selected>Normal Play (Taking the last token wins) - Default</option>
+          <option value="misere">Misère Play (Taking the last token loses)</option>
+        </select>
+        <span class="form-help">In Normal, the player who takes the last token wins. In Misère, the last taker loses.</span>
+      </div>
 
-/* ── State ────────────────────────────────────────── */
-let piles, sel, over, busy;
+      <div class="form-group">
+        <label for="setting-starting-player">First Turn</label>
+        <select id="setting-starting-player" class="form-select">
+          <option value="1">Player 1 (You) goes first</option>
+          <option value="2">Player 2 / AI goes first</option>
+        </select>
+      </div>
 
-/* ── Nim AI: optimal (perfect) play ──────────────── */
+      <div class="form-group">
+        <label>Custom Heap Configuration</label>
+        <div class="custom-heaps-list" id="custom-heaps-list">
+        </div>
+        <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem;">
+          <button type="button" id="btn-add-heap" class="btn btn-secondary btn-mini">+ Add Heap</button>
+          <button type="button" id="btn-remove-heap" class="btn btn-secondary btn-mini">- Remove Heap</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary close-dialog">Cancel</button>
+      <button type="button" id="btn-save-settings" class="btn btn-primary">Start New Game with Settings</button>
+    </div>
+  </dialog>
 
-function xorSum(ps) {
-  return ps.reduce((acc, p) => acc ^ p, 0);
-}
+  <!-- Statistics Modal -->
+  <dialog id="dialog-stats" aria-labelledby="stats-title">
+    <div class="modal-header">
+      <h3 id="stats-title">Career Statistics</h3>
+      <button type="button" class="icon-button close-dialog" aria-label="Close dialog">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-value" id="stat-total-games">0</div>
+          <div class="stat-label">Total Played</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value" id="stat-win-rate">0%</div>
+          <div class="stat-label">Win Rate</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value" id="stat-current-streak">0</div>
+          <div class="stat-label">Current Streak</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value" id="stat-best-streak">0</div>
+          <div class="stat-label">Best Streak</div>
+        </div>
+      </div>
 
-function aiMove() {
-  const x = xorSum(piles);
+      <h4 style="font-size: 0.95rem; margin-top: 0.5rem;">AI Difficulty Record</h4>
+      <div style="display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.88rem;">
+        <div style="display: flex; justify-content: space-between;">
+          <span>Novice:</span>
+          <strong id="stat-record-easy">0 wins / 0 games</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between;">
+          <span>Tactician:</span>
+          <strong id="stat-record-medium">0 wins / 0 games</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between;">
+          <span>Grandmaster:</span>
+          <strong id="stat-record-master">0 wins / 0 games</strong>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" id="btn-reset-stats" class="btn btn-danger" style="margin-right: auto;">Reset Stats</button>
+      <button type="button" class="btn btn-secondary close-dialog">Close</button>
+    </div>
+  </dialog>
 
-  if (x !== 0) {
-    // Winning position: find a pile to reduce so XOR becomes 0
-    for (let i = 0; i < piles.length; i++) {
-      const target = piles[i] ^ x; // what this pile should become
-      if (target < piles[i]) {
-        return { row: i, take: piles[i] - target };
-      }
+  <!-- Rules & Secret of Nim Modal -->
+  <dialog id="dialog-rules" aria-labelledby="rules-title">
+    <div class="modal-header">
+      <h3 id="rules-title">How to Play &amp; The Secret of Nim</h3>
+      <button type="button" class="icon-button close-dialog" aria-label="Close dialog">✕</button>
+    </div>
+    <div class="modal-body rules-article">
+      <h4>Ancient Origins</h4>
+      <p>
+        Nim is an ancient mathematical game of strategy with origins dating back thousands of years to ancient China (known as <em>Jianshizi</em>, or "picking stones"). In European history it was played with matchsticks, coins, or counters.
+      </p>
+
+      <h4>The Rules</h4>
+      <ul>
+        <li>Two players take turns removing objects from distinct heaps (piles).</li>
+        <li>On your turn, you must take <strong>at least 1 object</strong>.</li>
+        <li>You may take <strong>any number of objects</strong>, provided they all come from the <strong>same heap</strong>.</li>
+        <li><strong>Misère Play (Default):</strong> The player who takes the last remaining object <strong>loses</strong>!</li>
+        <li><strong>Normal Play:</strong> The player who takes the last remaining object <strong>wins</strong>.</li>
+      </ul>
+
+      <h4>The Secret of Nim (Bouton's Theorem, 1901)</h4>
+      <p>
+        In 1901, Harvard mathematician Charles L. Bouton proved that Nim can be completely solved using binary arithmetic and the bitwise XOR operation (called the <strong>Nim-sum</strong>, denoted \(\oplus\)).
+      </p>
+      <p>
+        Convert the number of objects in each pile into binary:
+      </p>
+      <ul>
+        <li>Pile 1: 3 tokens = <code>0 1 1</code></li>
+        <li>Pile 2: 4 tokens = <code>1 0 0</code></li>
+        <li>Pile 3: 5 tokens = <code>1 0 1</code></li>
+      </ul>
+      <p>
+        Sum each column in binary without carry (addition modulo 2). If all columns contain an <strong>even</strong> number of 1s, the Nim-sum is <code>0</code> (a <em>balanced</em> or P-position). If any column has an <strong>odd</strong> number of 1s, the Nim-sum is \(\neq 0\) (an <em>unbalanced</em> or N-position).
+      </p>
+      <p>
+        <strong>The Winning Formula:</strong>
+        Whenever you are in an unbalanced state (\(\text{Nim-sum} \neq 0\)), there is always at least one legal move that leaves a balanced state (\(\text{Nim-sum} = 0\)) for your opponent. Your opponent is then mathematically guaranteed to return an unbalanced state, allowing you to control the game from start to finish!
+      </p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-primary close-dialog">Got it, Let's Play!</button>
+    </div>
+  </dialog>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container" aria-live="assertive"></div>
+
+  <!-- Complete Inlined Application Logic (Zero Dependencies, Self-Contained) -->
+  <script>
+  (function() {
+    'use strict';
+
+    /* ==========================================
+       1. GAME ENGINE & MATHEMATICS
+       ========================================== */
+    const PRESETS = {
+      classic: { name: 'Classic 3-4-5', heaps: [3, 4, 5] },
+      pyramid: { name: 'Pyramid 1-3-5-7', heaps: [1, 3, 5, 7] },
+      quick: { name: 'Quick 2-3-4', heaps: [2, 3, 4] },
+      duel: { name: 'Duel 1-2-3', heaps: [1, 2, 3] },
+      tower: { name: 'Tower 3-5-7', heaps: [3, 5, 7] },
+      fibonacci: { name: 'Fibonacci 1-2-3-5', heaps: [1, 2, 3, 5] },
+    };
+
+    function calculateNimSum(heaps) {
+      return heaps.reduce((acc, count) => acc ^ count, 0);
     }
-  }
 
-  // Losing position (XOR already 0): take 1 from the largest non-empty pile
-  const i = piles.indexOf(Math.max(...piles));
-  return { row: i, take: 1 };
-}
+    function getBinaryBreakdown(heaps) {
+      const maxVal = Math.max(...heaps, 1);
+      const maxBits = Math.max(4, Math.ceil(Math.log2(maxVal + 1)));
+      const nimSum = calculateNimSum(heaps);
 
-/* ── Rendering ────────────────────────────────────── */
+      const rows = heaps.map((count, heapIndex) => {
+        const bits = [];
+        for (let bit = maxBits - 1; bit >= 0; bit--) {
+          bits.push((count >> bit) & 1);
+        }
+        return { heapIndex, count, bits };
+      });
 
-function render() {
-  const board = document.getElementById('board');
-  board.innerHTML = '';
+      const sumBits = [];
+      for (let bit = maxBits - 1; bit >= 0; bit--) {
+        sumBits.push((nimSum >> bit) & 1);
+      }
 
-  piles.forEach((size, ri) => {
-    const rowEl = document.createElement('div');
-    rowEl.className = 'row';
+      return {
+        maxBits,
+        rows,
+        sumBits,
+        isBalanced: nimSum === 0,
+        nimSum
+      };
+    }
 
-    // Row number label
-    const num = document.createElement('div');
-    num.className = 'row-num';
-    num.textContent = ri + 1;
-    rowEl.appendChild(num);
+    class NimGame {
+      constructor(options = {}) {
+        this.initialHeaps = [...(options.initialHeaps || [3, 5, 7])];
+        this.heaps = [...this.initialHeaps];
+        this.playType = options.playType || 'normal';
+        this.gameMode = options.gameMode || 'ai';
+        this.aiDifficulty = options.aiDifficulty || 'master';
+        this.startingPlayer = options.startingPlayer || 1;
 
-    // Stones container
-    const stonesEl = document.createElement('div');
-    stonesEl.className = 'stones';
+        this.turn = this.startingPlayer;
+        this.history = [];
+        this.status = 'playing';
+        this.winner = null;
+        this.listeners = new Set();
+      }
 
-    const rowSel = (sel.row === ri) ? sel.count : 0;
+      subscribe(listener) {
+        this.listeners.add(listener);
+        return () => this.listeners.delete(listener);
+      }
 
-    if (size === 0) {
-      const empty = document.createElement('span');
-      empty.className = 'empty-label';
-      empty.textContent = 'empty';
-      stonesEl.appendChild(empty);
-    } else {
-      for (let i = 0; i < size; i++) {
-        const stone = document.createElement('div');
-        stone.className = 'stone';
+      _notify(event = 'change') {
+        for (const listener of this.listeners) {
+          listener(this, event);
+        }
+      }
 
-        // Highlight rightmost `rowSel` stones as selected
-        if (i >= size - rowSel) stone.classList.add('selected');
+      reset(options = {}) {
+        if (options.initialHeaps) this.initialHeaps = [...options.initialHeaps];
+        if (options.playType) this.playType = options.playType;
+        if (options.gameMode) this.gameMode = options.gameMode;
+        if (options.aiDifficulty) this.aiDifficulty = options.aiDifficulty;
+        if (options.startingPlayer) this.startingPlayer = options.startingPlayer;
 
-        if (!over && !busy) {
-          stone.addEventListener('click', () => clickStone(ri, i, size));
-        } else {
-          stone.style.cursor = 'default';
+        this.heaps = [...this.initialHeaps];
+        this.turn = this.startingPlayer;
+        this.history = [];
+        this.status = 'playing';
+        this.winner = null;
+        this._notify('reset');
+      }
+
+      isGameOver() {
+        return this.heaps.every(h => h === 0);
+      }
+
+      getNimSum() {
+        return calculateNimSum(this.heaps);
+      }
+
+      validateMove(heapIndex, count) {
+        if (this.status !== 'playing') {
+          return { valid: false, error: 'Game is already over.' };
+        }
+        if (heapIndex < 0 || heapIndex >= this.heaps.length) {
+          return { valid: false, error: 'Invalid heap selected.' };
+        }
+        const currentCount = this.heaps[heapIndex];
+        if (currentCount === 0) {
+          return { valid: false, error: 'Cannot take from an empty heap.' };
+        }
+        if (!Number.isInteger(count) || count < 1) {
+          return { valid: false, error: 'Must take at least 1 object.' };
+        }
+        if (count > currentCount) {
+          return { valid: false, error: `Cannot take ${count} tokens; only ${currentCount} remain in this heap.` };
+        }
+        return { valid: true };
+      }
+
+      makeMove(heapIndex, count) {
+        const validation = this.validateMove(heapIndex, count);
+        if (!validation.valid) {
+          return { success: false, error: validation.error };
         }
 
-        stonesEl.appendChild(stone);
+        const player = this.turn;
+        const heapsBefore = [...this.heaps];
+        const nimSumBefore = this.getNimSum();
+
+        this.heaps[heapIndex] -= count;
+
+        const moveRecord = {
+          player,
+          heapIndex,
+          count,
+          heapsBefore,
+          heapsAfter: [...this.heaps],
+          nimSumBefore,
+          timestamp: Date.now()
+        };
+        this.history.push(moveRecord);
+
+        if (this.isGameOver()) {
+          this.status = 'ended';
+          if (this.playType === 'normal') {
+            this.winner = player;
+          } else {
+            this.winner = player === 1 ? 2 : 1;
+          }
+          this._notify('gameover');
+        } else {
+          this.turn = this.turn === 1 ? 2 : 1;
+          this._notify('move');
+        }
+
+        return { success: true, move: moveRecord };
+      }
+
+      undo() {
+        if (this.history.length === 0) return false;
+
+        let stepsToUndo = 1;
+        if (this.gameMode === 'ai' && this.history.length >= 2 && this.status === 'playing' && this.turn === 1) {
+          stepsToUndo = 2;
+        }
+
+        for (let i = 0; i < stepsToUndo; i++) {
+          if (this.history.length === 0) break;
+          const lastMove = this.history.pop();
+          this.heaps = [...lastMove.heapsBefore];
+          this.turn = lastMove.player;
+        }
+
+        this.status = 'playing';
+        this.winner = null;
+        this._notify('undo');
+        return true;
       }
     }
 
-    rowEl.appendChild(stonesEl);
-
-    // Stone count badge
-    if (size > 0) {
-      const cnt = document.createElement('div');
-      cnt.className = 'row-count';
-      cnt.textContent = size;
-      rowEl.appendChild(cnt);
+    /* ==========================================
+       2. AI & BOUTON'S THEOREM ENGINE
+       ========================================== */
+    function getAllLegalMoves(heaps) {
+      const moves = [];
+      heaps.forEach((count, heapIndex) => {
+        for (let c = 1; c <= count; c++) {
+          moves.push({ heapIndex, count: c });
+        }
+      });
+      return moves;
     }
 
-    board.appendChild(rowEl);
-  });
+    function getOptimalMove(heaps, playType = 'misere') {
+      const nonZeroIndices = heaps
+        .map((count, index) => ({ count, index }))
+        .filter(h => h.count > 0);
 
-  // Update Take button label
-  const n = sel.count;
-  const btn = document.getElementById('take-btn');
-  btn.textContent = n > 0 ? `Take ${n}` : 'Take';
-  btn.disabled = n === 0 || over || busy;
-}
+      if (nonZeroIndices.length === 0) return null;
 
-/* ── User interaction ─────────────────────────────── */
+      const heapsGreaterThanOne = nonZeroIndices.filter(h => h.count > 1);
+      const nimSum = calculateNimSum(heaps);
 
-function clickStone(ri, idx, size) {
-  if (over || busy) return;
+      // Misère endgame
+      if (playType === 'misere') {
+        if (heapsGreaterThanOne.length === 1) {
+          const largeHeap = heapsGreaterThanOne[0];
+          const countOfOnes = nonZeroIndices.filter(h => h.count === 1).length;
+          let targetCount = (countOfOnes % 2 === 1) ? 0 : 1;
+          const countToTake = largeHeap.count - targetCount;
+          return {
+            heapIndex: largeHeap.index,
+            count: countToTake,
+            isWinningPosition: true,
+            explanation: `Misère endgame lock: leaving an odd count of single tokens (${targetCount === 0 ? countOfOnes : countOfOnes + 1}) forces your opponent to take the last token.`
+          };
+        }
 
-  // Clicking stone at index `idx` selects from it to the right end of the row
-  const n = size - idx;
+        if (heapsGreaterThanOne.length === 0) {
+          const isWinning = nonZeroIndices.length % 2 === 0;
+          return {
+            heapIndex: nonZeroIndices[0].index,
+            count: 1,
+            isWinningPosition: isWinning,
+            explanation: isWinning
+              ? `Taking 1 token leaves an odd number (${nonZeroIndices.length - 1}) for opponent.`
+              : `Forced position: single tokens remaining.`
+          };
+        }
+      }
 
-  if (sel.row === ri && sel.count === n) {
-    // Same selection → deselect
-    sel = { row: -1, count: 0 };
-    setStatus('Your turn — tap a stone to select');
-  } else {
-    sel = { row: ri, count: n };
-    setStatus(`${n} stone${n !== 1 ? 's' : ''} selected from row ${ri + 1} — press Take to confirm`);
-  }
+      // Standard Bouton Theorem
+      if (nimSum !== 0) {
+        for (const { count, index } of nonZeroIndices) {
+          const targetCount = count ^ nimSum;
+          if (targetCount < count) {
+            if (playType === 'misere') {
+              const simulated = [...heaps];
+              simulated[index] = targetCount;
+              const simNonZero = simulated.filter(c => c > 0);
+              const simGtOne = simNonZero.filter(c => c > 1);
 
-  render();
-}
+              if (simGtOne.length === 0 && simNonZero.length % 2 === 0) {
+                const otherTarget = targetCount === 0 ? 1 : 0;
+                if (otherTarget < count) {
+                  return {
+                    heapIndex: index,
+                    count: count - otherTarget,
+                    isWinningPosition: true,
+                    explanation: `Balanced the Nim-sum while maintaining an odd count of single-token heaps.`
+                  };
+                }
+              }
+            }
 
-function humanTake() {
-  if (sel.count === 0 || over || busy) return;
+            const countToTake = count - targetCount;
+            return {
+              heapIndex: index,
+              count: countToTake,
+              isWinningPosition: true,
+              explanation: `Nim-sum was ${nimSum}. Reducing Heap ${index + 1} from ${count} to ${targetCount} zeros the Nim-sum, putting your opponent in a losing position.`
+            };
+          }
+        }
+      }
 
-  piles[sel.row] -= sel.count;
-  sel = { row: -1, count: 0 };
-  render();
+      let largestHeap = nonZeroIndices[0];
+      for (const h of nonZeroIndices) {
+        if (h.count > largestHeap.count) largestHeap = h;
+      }
 
-  if (isEmpty()) { endGame(true); return; }
-
-  busy = true;
-  setStatus('Computer is thinking…');
-  setTimeout(doAI, 700);
-}
-
-/* ── AI turn ──────────────────────────────────────── */
-
-function doAI() {
-  const { row, take } = aiMove();
-
-  // Flash the stones the AI will remove in amber before removing them
-  const rowEl = document.querySelectorAll('.row')[row];
-  const stoneEls = [...rowEl.querySelectorAll('.stone')];
-  stoneEls.slice(-take).forEach(s => s.classList.add('ai-pick'));
-
-  const msg = `Computer takes ${take} stone${take !== 1 ? 's' : ''} from row ${row + 1}`;
-  setStatus(msg);
-
-  setTimeout(() => {
-    piles[row] -= take;
-    busy = false;
-    render();
-
-    if (isEmpty()) {
-      endGame(false);
-    } else {
-      setStatus('Your turn — tap a stone to select');
+      return {
+        heapIndex: largestHeap.index,
+        count: 1,
+        isWinningPosition: false,
+        explanation: `The Nim-sum is 0 (balanced). This is a losing position against perfect play; making a minimal move hoping opponent errs.`
+      };
     }
-  }, 900);
-}
 
-/* ── Win / lose ───────────────────────────────────── */
+    function getAIMove(heaps, difficulty = 'master', playType = 'misere') {
+      const optimal = getOptimalMove(heaps, playType);
+      if (!optimal) return null;
 
-function isEmpty() {
-  return piles.every(p => p === 0);
-}
+      if (difficulty === 'master') return { ...optimal, isOptimal: true };
 
-function endGame(humanWon) {
-  over = true;
-  render();
+      const legalMoves = getAllLegalMoves(heaps);
 
-  const title = document.getElementById('modal-title');
-  title.className   = humanWon ? 'win' : 'lose';
-  title.textContent = humanWon ? '🎉 You win!' : 'Computer wins';
+      if (difficulty === 'easy') {
+        const pickRandom = Math.random() < 0.8;
+        if (pickRandom && legalMoves.length > 0) {
+          const rand = legalMoves[Math.floor(Math.random() * legalMoves.length)];
+          return { heapIndex: rand.heapIndex, count: rand.count, isOptimal: false, explanation: 'Novice move.' };
+        }
+        return { ...optimal, isOptimal: true };
+      }
 
-  document.getElementById('modal-body').textContent = humanWon
-    ? 'You played a perfect game of Nim!'
-    : 'The computer played a perfect game. Try again?';
+      if (difficulty === 'medium') {
+        const pickRandom = Math.random() < 0.4;
+        if (pickRandom && legalMoves.length > 0) {
+          const rand = legalMoves[Math.floor(Math.random() * legalMoves.length)];
+          return { heapIndex: rand.heapIndex, count: rand.count, isOptimal: false, explanation: 'Tactician move.' };
+        }
+        return { ...optimal, isOptimal: true };
+      }
 
-  document.getElementById('overlay').classList.add('show');
-}
+      return { ...optimal, isOptimal: true };
+    }
 
-function resetGame() {
-  piles = [...INIT];
-  sel   = { row: -1, count: 0 };
-  over  = false;
-  busy  = false;
-  document.getElementById('overlay').classList.remove('show');
-  setStatus('Your turn — tap a stone to select');
-  render();
-}
+    /* ==========================================
+       3. PROCEDURAL WEB AUDIO SYNTHESIZER
+       ========================================== */
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.masterGain = null;
+      }
 
-function setStatus(msg) {
-  document.getElementById('status').textContent = msg;
-}
+      _init() {
+        if (!this.ctx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) {
+            this.ctx = new AudioContextClass();
+            this.masterGain = this.ctx.createGain();
+            this.masterGain.gain.value = this.muted ? 0 : 0.25;
+            this.masterGain.connect(this.ctx.destination);
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
 
-/* ── Wire up buttons & start ──────────────────────── */
-document.getElementById('take-btn').addEventListener('click', humanTake);
-document.getElementById('reset-btn').addEventListener('click', resetGame);
+      setMuted(muted) {
+        this.muted = muted;
+        if (this.masterGain && this.ctx) {
+          this.masterGain.gain.setValueAtTime(this.muted ? 0 : 0.25, this.ctx.currentTime);
+        }
+      }
 
-resetGame();
-</script>
+      toggleMute() {
+        this.setMuted(!this.muted);
+        return this.muted;
+      }
+
+      playSelect(pitchOffset = 0) {
+        if (this.muted) return;
+        this._init();
+        if (!this.ctx) return;
+
+        const t = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'triangle';
+        const baseFreq = 540 + pitchOffset * 40;
+        osc.frequency.setValueAtTime(baseFreq, t);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.5, t + 0.04);
+
+        gain.gain.setValueAtTime(0.3, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+
+        osc.start(t);
+        osc.stop(t + 0.05);
+      }
+
+      playTake(count = 1) {
+        if (this.muted) return;
+        this._init();
+        if (!this.ctx) return;
+
+        const t = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sine';
+        const startFreq = 300 + Math.min(count, 10) * 35;
+        osc.frequency.setValueAtTime(startFreq, t);
+        osc.frequency.exponentialRampToValueAtTime(startFreq * 1.8, t + 0.08);
+        osc.frequency.exponentialRampToValueAtTime(startFreq * 0.9, t + 0.16);
+
+        gain.gain.setValueAtTime(0.4, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+
+        osc.start(t);
+        osc.stop(t + 0.18);
+      }
+
+      playTurn() {
+        if (this.muted) return;
+        this._init();
+        if (!this.ctx) return;
+
+        const notes = [659.25, 783.99];
+        notes.forEach((freq, idx) => {
+          const t = this.ctx.currentTime + idx * 0.07;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, t);
+
+          gain.gain.setValueAtTime(0.2, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+
+          osc.start(t);
+          osc.stop(t + 0.12);
+        });
+      }
+
+      playWin() {
+        if (this.muted) return;
+        this._init();
+        if (!this.ctx) return;
+
+        const chord = [523.25, 659.25, 783.99, 1046.5];
+        chord.forEach((freq, i) => {
+          const t = this.ctx.currentTime + i * 0.1;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, t);
+
+          const duration = i === chord.length - 1 ? 0.6 : 0.25;
+          gain.gain.setValueAtTime(0.35, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+
+          osc.start(t);
+          osc.stop(t + duration);
+        });
+      }
+
+      playLoss() {
+        if (this.muted) return;
+        this._init();
+        if (!this.ctx) return;
+
+        const notes = [392.0, 369.99, 329.63];
+        notes.forEach((freq, i) => {
+          const t = this.ctx.currentTime + i * 0.15;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(freq, t);
+
+          gain.gain.setValueAtTime(0.15, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+
+          osc.start(t);
+          osc.stop(t + 0.3);
+        });
+      }
+
+      playError() {
+        if (this.muted) return;
+        this._init();
+        if (!this.ctx) return;
+
+        const t = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(180, t);
+        osc.frequency.setValueAtTime(140, t + 0.05);
+
+        gain.gain.setValueAtTime(0.2, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+
+        osc.start(t);
+        osc.stop(t + 0.12);
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    /* ==========================================
+       4. CANVAS CONFETTI
+       ========================================== */
+    function fireConfetti(durationMs = 2500) {
+      let canvas = document.getElementById('confetti-canvas');
+      if (!canvas) {
+        canvas = document.createElement('canvas');
+        canvas.id = 'confetti-canvas';
+        canvas.style.position = 'fixed';
+        canvas.style.top = '0';
+        canvas.style.left = '0';
+        canvas.style.width = '100vw';
+        canvas.style.height = '100vh';
+        canvas.style.pointerEvents = 'none';
+        canvas.style.zIndex = '9999';
+        document.body.appendChild(canvas);
+      }
+
+      const ctx = canvas.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.scale(dpr, dpr);
+
+      const colors = ['#6366f1', '#ec4899', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#06b6d4'];
+      const particleCount = 120;
+      const particles = [];
+
+      for (let i = 0; i < particleCount; i++) {
+        particles.push({
+          x: width * 0.5 + (Math.random() - 0.5) * 200,
+          y: height * 0.35 + (Math.random() - 0.5) * 100,
+          vx: (Math.random() - 0.5) * 14,
+          vy: (Math.random() - 0.9) * 16 - 3,
+          size: Math.random() * 8 + 4,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rotation: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 12,
+          shape: Math.random() > 0.4 ? 'rect' : 'circle',
+          alpha: 1
+        });
+      }
+
+      const startTime = performance.now();
+
+      function animate(currentTime) {
+        const elapsed = currentTime - startTime;
+        const progress = elapsed / durationMs;
+
+        if (progress >= 1) {
+          ctx.clearRect(0, 0, width, height);
+          return;
+        }
+
+        ctx.clearRect(0, 0, width, height);
+
+        particles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.45;
+          p.vx *= 0.98;
+          p.rotation += p.vRot;
+          p.alpha = Math.max(0, 1 - progress);
+
+          ctx.save();
+          ctx.globalAlpha = p.alpha;
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rotation * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+
+          if (p.shape === 'rect') {
+            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+          } else {
+            ctx.beginPath();
+            ctx.arc(0, 0, p.size * 0.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.restore();
+        });
+
+        requestAnimationFrame(animate);
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    /* ==========================================
+       5. LOCAL STORAGE / PERSISTENCE
+       ========================================== */
+    const STORAGE_KEYS = {
+      STATS: 'nim_game_stats_v1',
+      SETTINGS: 'nim_game_settings_v2'
+    };
+
+    const DEFAULT_STATS = {
+      totalGames: 0,
+      wins: 0,
+      losses: 0,
+      currentStreak: 0,
+      bestStreak: 0,
+      byDifficulty: {
+        easy: { games: 0, wins: 0 },
+        medium: { games: 0, wins: 0 },
+        master: { games: 0, wins: 0 }
+      },
+      byMode: {
+        ai: { games: 0, wins: 0 },
+        pvp: { games: 0, p1Wins: 0, p2Wins: 0 }
+      }
+    };
+
+    const DEFAULT_SETTINGS = {
+      theme: 'system',
+      soundEnabled: true,
+      playType: 'normal',
+      preset: 'tower',
+      aiDifficulty: 'master',
+      gameMode: 'ai',
+      showCoach: false,
+      startingPlayer: 1
+    };
+
+    class StorageManager {
+      static getStats() {
+        try {
+          const data = localStorage.getItem(STORAGE_KEYS.STATS);
+          return data ? { ...DEFAULT_STATS, ...JSON.parse(data) } : { ...DEFAULT_STATS };
+        } catch {
+          return { ...DEFAULT_STATS };
+        }
+      }
+
+      static saveStats(stats) {
+        try {
+          localStorage.setItem(STORAGE_KEYS.STATS, JSON.stringify(stats));
+        } catch (e) {
+          console.warn('Failed to save stats', e);
+        }
+      }
+
+      static recordGameResult({ gameMode, difficulty, winner, playType }) {
+        const stats = this.getStats();
+        stats.totalGames++;
+
+        if (gameMode === 'ai') {
+          const isPlayerWin = winner === 1;
+          if (!stats.byDifficulty[difficulty]) {
+            stats.byDifficulty[difficulty] = { games: 0, wins: 0 };
+          }
+          stats.byDifficulty[difficulty].games++;
+          stats.byMode.ai.games++;
+
+          if (isPlayerWin) {
+            stats.wins++;
+            stats.byDifficulty[difficulty].wins++;
+            stats.byMode.ai.wins++;
+            stats.currentStreak++;
+            if (stats.currentStreak > stats.bestStreak) {
+              stats.bestStreak = stats.currentStreak;
+            }
+          } else {
+            stats.losses++;
+            stats.currentStreak = 0;
+          }
+        } else {
+          stats.byMode.pvp.games++;
+          if (winner === 1) stats.byMode.pvp.p1Wins = (stats.byMode.pvp.p1Wins || 0) + 1;
+          if (winner === 2) stats.byMode.pvp.p2Wins = (stats.byMode.pvp.p2Wins || 0) + 1;
+        }
+
+        this.saveStats(stats);
+        return stats;
+      }
+
+      static resetStats() {
+        this.saveStats(DEFAULT_STATS);
+        return { ...DEFAULT_STATS };
+      }
+
+      static getSettings() {
+        try {
+          const data = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+          return data ? { ...DEFAULT_SETTINGS, ...JSON.parse(data) } : { ...DEFAULT_SETTINGS };
+        } catch {
+          return { ...DEFAULT_SETTINGS };
+        }
+      }
+
+      static saveSettings(settings) {
+        try {
+          localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+        } catch (e) {
+          console.warn('Failed to save settings', e);
+        }
+      }
+
+      static updateSetting(key, value) {
+        const settings = this.getSettings();
+        settings[key] = value;
+        this.saveSettings(settings);
+        return settings;
+      }
+    }
+
+    /* ==========================================
+       6. APPLICATION UI CONTROLLER
+       ========================================== */
+    class NimApp {
+      constructor() {
+        this.settings = StorageManager.getSettings();
+        this.stagedMove = null;
+        this.hoverPreview = null;
+        this.isAIProcessing = false;
+
+        const initialHeaps = PRESETS[this.settings.preset]
+          ? PRESETS[this.settings.preset].heaps
+          : [3, 5, 7];
+
+        this.game = new NimGame({
+          initialHeaps,
+          playType: this.settings.playType,
+          gameMode: this.settings.gameMode,
+          aiDifficulty: this.settings.aiDifficulty,
+          startingPlayer: this.settings.startingPlayer
+        });
+
+        this.initDOM();
+        this.bindEvents();
+        this.applySettings();
+        this.render();
+
+        if (this.game.gameMode === 'ai' && this.game.turn === 2) {
+          this.triggerAITurn();
+        }
+      }
+
+      initDOM() {
+        this.dom = {
+          heapsBoard: document.getElementById('heaps-board'),
+          turnAvatar: document.getElementById('turn-avatar'),
+          turnTitle: document.getElementById('turn-title'),
+          turnSubtitle: document.getElementById('turn-subtitle'),
+          btnUndo: document.getElementById('btn-undo'),
+          btnRestart: document.getElementById('btn-restart'),
+          btnConfirmMove: document.getElementById('btn-confirm-move'),
+          btnCancelStage: document.getElementById('btn-cancel-stage'),
+          stageMessage: document.getElementById('stage-message'),
+          actionStageBar: document.getElementById('action-stage-bar'),
+          historyList: document.getElementById('history-list'),
+
+          btnModeAI: document.getElementById('btn-mode-ai'),
+          btnModePvP: document.getElementById('btn-mode-pvp'),
+          controlAIDifficulty: document.getElementById('control-ai-difficulty'),
+          diffButtons: document.querySelectorAll('#control-ai-difficulty button'),
+          badgePlayType: document.getElementById('badge-play-type'),
+          playTypeText: document.getElementById('play-type-text'),
+          selectPreset: document.getElementById('select-preset'),
+
+          btnOpenRules: document.getElementById('btn-open-rules'),
+          btnOpenStats: document.getElementById('btn-open-stats'),
+          btnOpenSettings: document.getElementById('btn-open-settings'),
+          btnToggleSound: document.getElementById('btn-toggle-sound'),
+          iconSoundOn: document.getElementById('icon-sound-on'),
+          iconSoundOff: document.getElementById('icon-sound-off'),
+          btnToggleTheme: document.getElementById('btn-toggle-theme'),
+
+          coachPanel: document.getElementById('math-coach-panel'),
+          coachToggleBtn: document.getElementById('coach-toggle-btn'),
+          coachContent: document.getElementById('coach-content'),
+          coachStatusPill: document.getElementById('coach-status-pill'),
+          binaryTable: document.getElementById('binary-table'),
+          coachAdvice: document.getElementById('coach-advice'),
+          btnApplyHint: document.getElementById('btn-apply-hint'),
+
+          dialogGameOver: document.getElementById('dialog-gameover'),
+          gameoverIcon: document.getElementById('gameover-icon'),
+          gameoverWinnerText: document.getElementById('gameover-winner-text'),
+          gameoverDetailText: document.getElementById('gameover-detail-text'),
+          btnGameOverPlayAgain: document.getElementById('btn-gameover-play-again'),
+          btnGameOverReview: document.getElementById('btn-gameover-review'),
+
+          dialogSettings: document.getElementById('dialog-settings'),
+          settingPlayType: document.getElementById('setting-play-type'),
+          settingStartingPlayer: document.getElementById('setting-starting-player'),
+          customHeapsList: document.getElementById('custom-heaps-list'),
+          btnAddHeap: document.getElementById('btn-add-heap'),
+          btnRemoveHeap: document.getElementById('btn-remove-heap'),
+          btnSaveSettings: document.getElementById('btn-save-settings'),
+
+          dialogStats: document.getElementById('dialog-stats'),
+          statTotalGames: document.getElementById('stat-total-games'),
+          statWinRate: document.getElementById('stat-win-rate'),
+          statCurrentStreak: document.getElementById('stat-current-streak'),
+          statBestStreak: document.getElementById('stat-best-streak'),
+          statRecordEasy: document.getElementById('stat-record-easy'),
+          statRecordMedium: document.getElementById('stat-record-medium'),
+          statRecordMaster: document.getElementById('stat-record-master'),
+          btnResetStats: document.getElementById('btn-reset-stats'),
+
+          dialogRules: document.getElementById('dialog-rules'),
+          toastContainer: document.getElementById('toast-container')
+        };
+      }
+
+      bindEvents() {
+        this.dom.btnModeAI.addEventListener('click', () => this.setGameMode('ai'));
+        this.dom.btnModePvP.addEventListener('click', () => this.setGameMode('pvp'));
+
+        this.dom.diffButtons.forEach(btn => {
+          btn.addEventListener('click', () => {
+            this.setAIDifficulty(btn.dataset.diff);
+          });
+        });
+
+        this.dom.selectPreset.addEventListener('change', (e) => {
+          const presetKey = e.target.value;
+          if (presetKey === 'custom') {
+            this.openSettingsDialog();
+          } else {
+            this.loadPreset(presetKey);
+          }
+        });
+
+        this.dom.badgePlayType.addEventListener('click', () => {
+          const newType = this.game.playType === 'misere' ? 'normal' : 'misere';
+          this.setPlayType(newType);
+        });
+
+        this.dom.btnConfirmMove.addEventListener('click', () => this.confirmStagedMove());
+        this.dom.btnCancelStage.addEventListener('click', () => this.cancelStagedMove());
+        this.dom.btnRestart.addEventListener('click', () => this.restartGame());
+        this.dom.btnUndo.addEventListener('click', () => this.undoMove());
+
+        this.dom.btnToggleSound.addEventListener('click', () => {
+          const isMuted = sound.toggleMute();
+          this.settings.soundEnabled = !isMuted;
+          StorageManager.updateSetting('soundEnabled', !isMuted);
+          this.updateSoundIcon(!isMuted);
+          this.showToast(isMuted ? 'Sound Muted' : 'Sound Enabled');
+        });
+
+        this.dom.btnToggleTheme.addEventListener('click', () => {
+          const currentTheme = document.documentElement.getAttribute('data-theme') ||
+            (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+          document.documentElement.setAttribute('data-theme', newTheme);
+          this.settings.theme = newTheme;
+          StorageManager.updateSetting('theme', newTheme);
+          this.showToast(`Switched to ${newTheme} mode`);
+        });
+
+        this.dom.coachToggleBtn.addEventListener('click', () => this.toggleCoach());
+        this.dom.coachToggleBtn.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            this.toggleCoach();
+          }
+        });
+        this.dom.btnApplyHint.addEventListener('click', () => this.applyHint());
+
+        this.dom.btnOpenRules.addEventListener('click', () => this.dom.dialogRules.showModal());
+        this.dom.btnOpenStats.addEventListener('click', () => this.openStatsDialog());
+        this.dom.btnOpenSettings.addEventListener('click', () => this.openSettingsDialog());
+
+        document.querySelectorAll('.close-dialog').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            const dialog = e.target.closest('dialog');
+            if (dialog) dialog.close();
+          });
+        });
+
+        this.dom.btnGameOverPlayAgain.addEventListener('click', () => {
+          this.dom.dialogGameOver.close();
+          this.restartGame();
+        });
+        this.dom.btnGameOverReview.addEventListener('click', () => {
+          this.dom.dialogGameOver.close();
+        });
+
+        this.dom.btnAddHeap.addEventListener('click', () => this.addCustomHeapRow());
+        this.dom.btnRemoveHeap.addEventListener('click', () => this.removeCustomHeapRow());
+        this.dom.btnSaveSettings.addEventListener('click', () => this.saveSettingsFromDialog());
+
+        this.dom.btnResetStats.addEventListener('click', () => {
+          if (confirm('Are you sure you want to reset career statistics?')) {
+            StorageManager.resetStats();
+            this.updateStatsDisplay();
+            this.showToast('Statistics reset.');
+          }
+        });
+
+        window.addEventListener('keydown', (e) => {
+          if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+
+          if (e.key === 'Enter' && this.stagedMove && !this.isAIProcessing) {
+            e.preventDefault();
+            this.confirmStagedMove();
+          } else if (e.key === 'Escape' && this.stagedMove) {
+            this.cancelStagedMove();
+          } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+            e.preventDefault();
+            this.undoMove();
+          }
+        });
+
+        this.game.subscribe((game, event) => {
+          if (event === 'gameover') {
+            this.handleGameOver();
+          }
+        });
+      }
+
+      applySettings() {
+        sound.setMuted(!this.settings.soundEnabled);
+        this.updateSoundIcon(this.settings.soundEnabled);
+        this.dom.selectPreset.value = this.settings.preset;
+        this.updateModeUI();
+
+        if (this.settings.showCoach) {
+          this.dom.coachContent.classList.remove('hidden');
+          this.dom.coachStatusPill.textContent = 'ON';
+          this.dom.coachToggleBtn.setAttribute('aria-expanded', 'true');
+        }
+      }
+
+      updateSoundIcon(enabled) {
+        if (enabled) {
+          this.dom.iconSoundOn.style.display = 'block';
+          this.dom.iconSoundOff.style.display = 'none';
+        } else {
+          this.dom.iconSoundOn.style.display = 'none';
+          this.dom.iconSoundOff.style.display = 'block';
+        }
+      }
+
+      setGameMode(mode) {
+        if (this.game.gameMode === mode) return;
+        this.game.gameMode = mode;
+        this.settings.gameMode = mode;
+        StorageManager.updateSetting('gameMode', mode);
+        this.updateModeUI();
+        this.restartGame();
+        this.showToast(mode === 'ai' ? 'Vs AI Mode Selected' : '2-Player Mode Selected');
+      }
+
+      setAIDifficulty(diff) {
+        this.game.aiDifficulty = diff;
+        this.settings.aiDifficulty = diff;
+        StorageManager.updateSetting('aiDifficulty', diff);
+        this.dom.diffButtons.forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.diff === diff);
+        });
+        const label = diff === 'easy' ? 'Novice' : diff === 'medium' ? 'Tactician' : 'Grandmaster';
+        this.showToast(`AI Difficulty: ${label}`);
+        this.render();
+      }
+
+      setPlayType(playType) {
+        this.game.playType = playType;
+        this.settings.playType = playType;
+        StorageManager.updateSetting('playType', playType);
+        this.updatePlayTypeBadge();
+        this.render();
+        this.showToast(`Rule updated: ${playType === 'misere' ? 'Misère' : 'Normal'} Play`);
+      }
+
+      updatePlayTypeBadge() {
+        if (this.game.playType === 'misere') {
+          this.dom.playTypeText.textContent = 'Rule: Misère (Last takes loses)';
+          this.dom.badgePlayType.style.borderColor = 'rgba(99, 102, 241, 0.3)';
+        } else {
+          this.dom.playTypeText.textContent = 'Rule: Normal (Last takes wins)';
+          this.dom.badgePlayType.style.borderColor = 'rgba(16, 185, 129, 0.4)';
+        }
+      }
+
+      updateModeUI() {
+        const isAI = this.game.gameMode === 'ai';
+        this.dom.btnModeAI.classList.toggle('active', isAI);
+        this.dom.btnModePvP.classList.toggle('active', !isAI);
+        this.dom.controlAIDifficulty.style.display = isAI ? 'inline-flex' : 'none';
+
+        this.dom.diffButtons.forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.diff === this.game.aiDifficulty);
+        });
+
+        this.updatePlayTypeBadge();
+      }
+
+      loadPreset(key) {
+        const preset = PRESETS[key];
+        if (!preset) return;
+        this.settings.preset = key;
+        StorageManager.updateSetting('preset', key);
+        this.game.reset({ initialHeaps: preset.heaps });
+        this.stagedMove = null;
+        this.render();
+        this.showToast(`Loaded ${preset.name}`);
+        if (this.game.gameMode === 'ai' && this.game.turn === 2) {
+          this.triggerAITurn();
+        }
+      }
+
+      restartGame() {
+        this.game.reset();
+        this.stagedMove = null;
+        this.hoverPreview = null;
+        this.isAIProcessing = false;
+        sound.playTurn();
+        this.render();
+        this.showToast('Game restarted');
+        if (this.game.gameMode === 'ai' && this.game.turn === 2) {
+          this.triggerAITurn();
+        }
+      }
+
+      undoMove() {
+        if (this.isAIProcessing || this.game.history.length === 0) return;
+        const undone = this.game.undo();
+        if (undone) {
+          this.stagedMove = null;
+          sound.playSelect();
+          this.render();
+          this.showToast('Move undone');
+        }
+      }
+
+      toggleCoach() {
+        const isHidden = this.dom.coachContent.classList.toggle('hidden');
+        this.settings.showCoach = !isHidden;
+        StorageManager.updateSetting('showCoach', !isHidden);
+        this.dom.coachStatusPill.textContent = isHidden ? 'OFF' : 'ON';
+        this.dom.coachToggleBtn.setAttribute('aria-expanded', String(!isHidden));
+        if (!isHidden) {
+          this.renderCoach();
+        }
+      }
+
+      applyHint() {
+        if (this.game.status !== 'playing' || this.isAIProcessing) return;
+        if (this.game.gameMode === 'ai' && this.game.turn !== 1) return;
+
+        const optimal = getOptimalMove(this.game.heaps, this.game.playType);
+        if (!optimal) return;
+
+        this.stageMove(optimal.heapIndex, optimal.count);
+        sound.playSelect();
+        this.showToast(`💡 Hint: Take ${optimal.count} from Pile ${optimal.heapIndex + 1}`);
+      }
+
+      stageMove(heapIndex, count) {
+        if (this.game.status !== 'playing' || this.isAIProcessing) return;
+        if (this.game.gameMode === 'ai' && this.game.turn !== 1) return;
+
+        const validation = this.game.validateMove(heapIndex, count);
+        if (!validation.valid) {
+          sound.playError();
+          this.showToast(validation.error);
+          return;
+        }
+
+        this.stagedMove = { heapIndex, count };
+        sound.playSelect(count);
+        this.render();
+      }
+
+      cancelStagedMove() {
+        this.stagedMove = null;
+        sound.playSelect();
+        this.render();
+      }
+
+      confirmStagedMove() {
+        if (!this.stagedMove || this.game.status !== 'playing' || this.isAIProcessing) return;
+        const { heapIndex, count } = this.stagedMove;
+        this.executePlayerMove(heapIndex, count);
+      }
+
+      executePlayerMove(heapIndex, count) {
+        const heapEl = document.querySelector(`[data-heap-index="${heapIndex}"]`);
+        if (heapEl) {
+          const tokens = heapEl.querySelectorAll('.token.selected-take');
+          tokens.forEach(t => t.classList.add('removing'));
+        }
+
+        sound.playTake(count);
+        this.stagedMove = null;
+
+        setTimeout(() => {
+          const result = this.game.makeMove(heapIndex, count);
+          if (!result.success) {
+            sound.playError();
+            this.showToast(result.error);
+            this.render();
+            return;
+          }
+
+          this.render();
+
+          if (this.game.status === 'playing' && this.game.gameMode === 'ai' && this.game.turn === 2) {
+            this.triggerAITurn();
+          }
+        }, 220);
+      }
+
+      triggerAITurn() {
+        if (this.game.status !== 'playing') return;
+
+        this.isAIProcessing = true;
+        this.renderTurnIndicator();
+
+        const delay = 650 + Math.random() * 400;
+
+        setTimeout(() => {
+          if (this.game.status !== 'playing') {
+            this.isAIProcessing = false;
+            return;
+          }
+
+          const aiMove = getAIMove(this.game.heaps, this.game.aiDifficulty, this.game.playType);
+          if (!aiMove) {
+            this.isAIProcessing = false;
+            return;
+          }
+
+          this.stagedMove = { heapIndex: aiMove.heapIndex, count: aiMove.count };
+          this.render();
+
+          setTimeout(() => {
+            const heapEl = document.querySelector(`[data-heap-index="${aiMove.heapIndex}"]`);
+            if (heapEl) {
+              const tokens = heapEl.querySelectorAll('.token.selected-take');
+              tokens.forEach(t => t.classList.add('removing'));
+            }
+
+            sound.playTake(aiMove.count);
+            this.stagedMove = null;
+
+            setTimeout(() => {
+              this.game.makeMove(aiMove.heapIndex, aiMove.count);
+              this.isAIProcessing = false;
+              this.render();
+            }, 220);
+          }, 350);
+        }, delay);
+      }
+
+      handleGameOver() {
+        this.stagedMove = null;
+        const isPlayer1Winner = this.game.winner === 1;
+
+        StorageManager.recordGameResult({
+          gameMode: this.game.gameMode,
+          difficulty: this.game.aiDifficulty,
+          winner: this.game.winner,
+          playType: this.game.playType
+        });
+
+        if (this.game.gameMode === 'ai') {
+          if (isPlayer1Winner) {
+            sound.playWin();
+            fireConfetti(3500);
+            this.dom.gameoverIcon.textContent = '🎉';
+            this.dom.gameoverWinnerText.textContent = 'Victory! You Won!';
+            this.dom.gameoverWinnerText.style.color = 'var(--success)';
+          } else {
+            sound.playLoss();
+            this.dom.gameoverIcon.textContent = '🤖';
+            this.dom.gameoverWinnerText.textContent = 'AI Claims Victory';
+            this.dom.gameoverWinnerText.style.color = 'var(--accent)';
+          }
+        } else {
+          sound.playWin();
+          fireConfetti(3000);
+          this.dom.gameoverIcon.textContent = '🏆';
+          this.dom.gameoverWinnerText.textContent = `Player ${this.game.winner} Wins!`;
+          this.dom.gameoverWinnerText.style.color = 'var(--accent)';
+        }
+
+        const loser = this.game.winner === 1 ? 2 : 1;
+        const loserName = this.game.gameMode === 'ai' && loser === 2 ? 'AI' : `Player ${loser}`;
+        const winnerName = this.game.gameMode === 'ai' && this.game.winner === 1 ? 'You' : `Player ${this.game.winner}`;
+
+        if (this.game.playType === 'misere') {
+          this.dom.gameoverDetailText.textContent =
+            `Misère Rule: ${loserName} took the final remaining token and lost. ${winnerName} won the match!`;
+        } else {
+          this.dom.gameoverDetailText.textContent =
+            `Normal Rule: ${winnerName} took the final remaining token to seal the win!`;
+        }
+
+        setTimeout(() => {
+          this.dom.dialogGameOver.showModal();
+        }, 450);
+      }
+
+      render() {
+        this.renderTurnIndicator();
+        this.renderHeaps();
+        this.renderStageBar();
+        this.renderHistory();
+        this.renderCoach();
+
+        this.dom.btnUndo.disabled = this.game.history.length === 0 || this.isAIProcessing;
+      }
+
+      renderTurnIndicator() {
+        const { turn, status, gameMode } = this.game;
+
+        if (status === 'ended') {
+          this.dom.turnAvatar.textContent = '🏁';
+          this.dom.turnAvatar.className = 'turn-avatar';
+          this.dom.turnTitle.textContent = 'Game Concluded';
+          this.dom.turnSubtitle.textContent = `Winner: Player ${this.game.winner}`;
+          return;
+        }
+
+        if (gameMode === 'ai') {
+          if (turn === 1) {
+            this.dom.turnAvatar.textContent = '👤';
+            this.dom.turnAvatar.className = 'turn-avatar player1';
+            this.dom.turnTitle.textContent = 'Your Turn';
+            this.dom.turnSubtitle.textContent = 'Select tokens to take from any pile';
+          } else {
+            this.dom.turnAvatar.textContent = '🤖';
+            this.dom.turnAvatar.className = 'turn-avatar player2' + (this.isAIProcessing ? ' thinking' : '');
+            this.dom.turnTitle.textContent = this.isAIProcessing ? 'AI is calculating...' : "AI's Turn";
+            this.dom.turnSubtitle.textContent = `Evaluating optimal XOR nim-sums (${this.game.aiDifficulty})`;
+          }
+        } else {
+          if (turn === 1) {
+            this.dom.turnAvatar.textContent = '1️⃣';
+            this.dom.turnAvatar.className = 'turn-avatar player1';
+            this.dom.turnTitle.textContent = "Player 1's Turn";
+            this.dom.turnSubtitle.textContent = 'Select tokens to take from any pile';
+          } else {
+            this.dom.turnAvatar.textContent = '2️⃣';
+            this.dom.turnAvatar.className = 'turn-avatar player2';
+            this.dom.turnTitle.textContent = "Player 2's Turn";
+            this.dom.turnSubtitle.textContent = 'Select tokens to take from any pile';
+          }
+        }
+      }
+
+      renderHeaps() {
+        this.dom.heapsBoard.innerHTML = '';
+
+        const isInteractionDisabled =
+          this.game.status !== 'playing' ||
+          this.isAIProcessing ||
+          (this.game.gameMode === 'ai' && this.game.turn !== 1);
+
+        this.game.heaps.forEach((count, heapIndex) => {
+          const row = document.createElement('div');
+          row.className = 'heap-row';
+          row.dataset.heapIndex = heapIndex;
+
+          if (count === 0) {
+            row.classList.add('disabled');
+          }
+
+          if (this.stagedMove && this.stagedMove.heapIndex === heapIndex) {
+            row.classList.add('active-selection');
+          }
+
+          const meta = document.createElement('div');
+          meta.className = 'heap-meta';
+          meta.innerHTML = `
+            <span class="heap-label">Pile ${heapIndex + 1}</span>
+            <span class="heap-count-badge">${count} ${count === 1 ? 'token' : 'tokens'}</span>
+          `;
+          row.appendChild(meta);
+
+          const tokensContainer = document.createElement('div');
+          tokensContainer.className = 'tokens-container';
+          tokensContainer.setAttribute('role', 'group');
+          tokensContainer.setAttribute('aria-label', `Pile ${heapIndex + 1} tokens`);
+
+          for (let i = 0; i < count; i++) {
+            const token = document.createElement('button');
+            token.type = 'button';
+            token.className = 'token';
+            token.dataset.tokenIndex = i;
+            token.setAttribute('aria-label', `Token ${i + 1} of Pile ${heapIndex + 1}`);
+
+            if (this.stagedMove && this.stagedMove.heapIndex === heapIndex) {
+              const takeCount = this.stagedMove.count;
+              if (i >= count - takeCount) {
+                token.classList.add('selected-take');
+              }
+            }
+
+            if (!isInteractionDisabled) {
+              token.addEventListener('click', () => {
+                const tokensToTake = count - i;
+                this.stageMove(heapIndex, tokensToTake);
+              });
+
+              token.addEventListener('mouseenter', () => {
+                const tokensToTake = count - i;
+                this.highlightHover(heapIndex, tokensToTake);
+              });
+
+              token.addEventListener('mouseleave', () => {
+                this.clearHover();
+              });
+            }
+
+            tokensContainer.appendChild(token);
+          }
+          row.appendChild(tokensContainer);
+
+          const quickActions = document.createElement('div');
+          quickActions.className = 'heap-quick-actions';
+
+          if (count > 0 && !isInteractionDisabled) {
+            const btnTakeOne = document.createElement('button');
+            btnTakeOne.type = 'button';
+            btnTakeOne.className = 'btn-mini';
+            btnTakeOne.textContent = '-1';
+            btnTakeOne.title = `Take 1 token from Pile ${heapIndex + 1}`;
+            btnTakeOne.addEventListener('click', () => this.stageMove(heapIndex, 1));
+            quickActions.appendChild(btnTakeOne);
+
+            if (count > 1) {
+              const btnTakeAll = document.createElement('button');
+              btnTakeAll.type = 'button';
+              btnTakeAll.className = 'btn-mini';
+              btnTakeAll.textContent = '-All';
+              btnTakeAll.title = `Take all ${count} tokens from Pile ${heapIndex + 1}`;
+              btnTakeAll.addEventListener('click', () => this.stageMove(heapIndex, count));
+              quickActions.appendChild(btnTakeAll);
+            }
+          }
+
+          row.appendChild(quickActions);
+          this.dom.heapsBoard.appendChild(row);
+        });
+      }
+
+      highlightHover(heapIndex, count) {
+        if (this.stagedMove) return;
+        const heapEl = document.querySelector(`[data-heap-index="${heapIndex}"]`);
+        if (!heapEl) return;
+
+        const tokens = heapEl.querySelectorAll('.token');
+        const total = tokens.length;
+        tokens.forEach((t, i) => {
+          if (i >= total - count) {
+            t.classList.add('hover-take');
+          } else {
+            t.classList.remove('hover-take');
+          }
+        });
+      }
+
+      clearHover() {
+        document.querySelectorAll('.token.hover-take').forEach(t => t.classList.remove('hover-take'));
+      }
+
+      renderStageBar() {
+        if (this.game.status !== 'playing') {
+          this.dom.stageMessage.textContent = 'Game is finished. Restart to play again!';
+          this.dom.btnConfirmMove.disabled = true;
+          this.dom.btnCancelStage.style.display = 'none';
+          return;
+        }
+
+        if (this.isAIProcessing || (this.game.gameMode === 'ai' && this.game.turn !== 1)) {
+          this.dom.stageMessage.textContent = 'Opponent is making their move...';
+          this.dom.btnConfirmMove.disabled = true;
+          this.dom.btnCancelStage.style.display = 'none';
+          return;
+        }
+
+        if (this.stagedMove) {
+          const { heapIndex, count } = this.stagedMove;
+          const countLabel = count === 1 ? '1 token' : `${count} tokens`;
+          this.dom.stageMessage.innerHTML = `Ready to remove <strong>${countLabel}</strong> from <strong>Pile ${heapIndex + 1}</strong>`;
+          this.dom.btnConfirmMove.textContent = `Confirm Move (Take ${count})`;
+          this.dom.btnConfirmMove.disabled = false;
+          this.dom.btnCancelStage.style.display = 'inline-flex';
+        } else {
+          this.dom.stageMessage.textContent = 'Click on any token or use quick buttons to stage your move.';
+          this.dom.btnConfirmMove.textContent = 'Confirm Move';
+          this.dom.btnConfirmMove.disabled = true;
+          this.dom.btnCancelStage.style.display = 'none';
+        }
+      }
+
+      renderHistory() {
+        const list = this.dom.historyList;
+        list.innerHTML = '';
+
+        if (this.game.history.length === 0) {
+          const li = document.createElement('li');
+          li.style.color = 'var(--text-muted)';
+          li.style.fontStyle = 'italic';
+          li.textContent = 'Game started. No moves made yet.';
+          list.appendChild(li);
+          return;
+        }
+
+        this.game.history.forEach((m, idx) => {
+          const li = document.createElement('li');
+          li.className = 'history-item';
+
+          let playerName = `Player ${m.player}`;
+          if (this.game.gameMode === 'ai') {
+            playerName = m.player === 1 ? 'You' : 'AI';
+          }
+
+          const countStr = m.count === 1 ? '1 token' : `${m.count} tokens`;
+          const timeStr = new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+          li.innerHTML = `
+            <span>#${idx + 1} <strong>${playerName}</strong> took ${countStr} from Pile ${m.heapIndex + 1}</span>
+            <span style="color: var(--text-muted); font-size: 0.72rem;">${timeStr}</span>
+          `;
+          list.appendChild(li);
+        });
+      }
+
+      renderCoach() {
+        if (this.dom.coachContent.classList.contains('hidden')) return;
+
+        const breakdown = getBinaryBreakdown(this.game.heaps);
+        const table = this.dom.binaryTable;
+        table.innerHTML = '';
+
+        const thead = document.createElement('thead');
+        let headerHTML = `<tr><th>Pile</th><th>Count</th>`;
+        for (let i = breakdown.maxBits - 1; i >= 0; i--) {
+          headerHTML += `<th>2<sup>${i}</sup> (${Math.pow(2, i)})</th>`;
+        }
+        headerHTML += `</tr>`;
+        thead.innerHTML = headerHTML;
+        table.appendChild(thead);
+
+        const tbody = document.createElement('tbody');
+        breakdown.rows.forEach(r => {
+          let rowHTML = `<tr><td><strong>Pile ${r.heapIndex + 1}</strong></td><td><strong>${r.count}</strong></td>`;
+          r.bits.forEach(bit => {
+            rowHTML += `<td class="bit-cell bit-${bit}">${bit}</td>`;
+          });
+          rowHTML += `</tr>`;
+          tbody.innerHTML += rowHTML;
+        });
+
+        let sumHTML = `<tr class="sum-row"><td><strong>Nim-Sum (XOR)</strong></td><td><strong>${breakdown.nimSum}</strong></td>`;
+        breakdown.sumBits.forEach(bit => {
+          const parityClass = bit === 1 ? 'sum-parity-odd' : 'sum-parity-even';
+          sumHTML += `<td class="bit-cell ${parityClass}">${bit}</td>`;
+        });
+        sumHTML += `</tr>`;
+        tbody.innerHTML += sumHTML;
+        table.appendChild(tbody);
+
+        const adviceEl = this.dom.coachAdvice;
+        if (this.game.status === 'ended') {
+          adviceEl.className = 'coach-callout';
+          adviceEl.textContent = 'Game is concluded. Analysis complete.';
+          return;
+        }
+
+        const optimal = getOptimalMove(this.game.heaps, this.game.playType);
+        if (!optimal) return;
+
+        if (optimal.isWinningPosition) {
+          adviceEl.className = 'coach-callout winning';
+          adviceEl.innerHTML = `<strong>🟢 Winning Position!</strong> ${optimal.explanation}`;
+        } else {
+          adviceEl.className = 'coach-callout losing';
+          adviceEl.innerHTML = `<strong>🔴 Balanced State (Nim-sum = 0):</strong> ${optimal.explanation}`;
+        }
+      }
+
+      openSettingsDialog() {
+        this.dom.settingPlayType.value = this.game.playType;
+        this.dom.settingStartingPlayer.value = String(this.game.startingPlayer);
+
+        const list = this.dom.customHeapsList;
+        list.innerHTML = '';
+        const currentHeaps = this.game.heaps.length > 0 ? this.game.heaps : [3, 4, 5];
+
+        currentHeaps.forEach((count, idx) => {
+          this.addCustomHeapRow(count);
+        });
+
+        this.dom.dialogSettings.showModal();
+      }
+
+      addCustomHeapRow(initialVal = 3) {
+        const list = this.dom.customHeapsList;
+        if (list.children.length >= 7) {
+          this.showToast('Maximum 7 heaps supported.');
+          return;
+        }
+
+        const idx = list.children.length;
+        const row = document.createElement('div');
+        row.className = 'custom-heap-item';
+        row.innerHTML = `
+          <span>Pile ${idx + 1}:</span>
+          <input type="range" min="1" max="15" value="${initialVal}" class="custom-slider">
+          <span class="count-display">${initialVal}</span>
+        `;
+
+        const slider = row.querySelector('.custom-slider');
+        const display = row.querySelector('.count-display');
+        slider.addEventListener('input', () => {
+          display.textContent = slider.value;
+        });
+
+        list.appendChild(row);
+      }
+
+      removeCustomHeapRow() {
+        const list = this.dom.customHeapsList;
+        if (list.children.length <= 1) {
+          this.showToast('Minimum 1 heap required.');
+          return;
+        }
+        list.removeChild(list.lastChild);
+      }
+
+      saveSettingsFromDialog() {
+        const playType = this.dom.settingPlayType.value;
+        const startingPlayer = parseInt(this.dom.settingStartingPlayer.value, 10);
+
+        const sliders = this.dom.customHeapsList.querySelectorAll('.custom-slider');
+        const customHeaps = Array.from(sliders).map(s => parseInt(s.value, 10));
+
+        this.settings.playType = playType;
+        this.settings.startingPlayer = startingPlayer;
+        this.settings.preset = 'custom';
+
+        StorageManager.updateSetting('playType', playType);
+        StorageManager.updateSetting('startingPlayer', startingPlayer);
+        StorageManager.updateSetting('preset', 'custom');
+
+        this.dom.selectPreset.value = 'custom';
+        this.updatePlayTypeBadge();
+
+        this.game.reset({
+          initialHeaps: customHeaps,
+          playType,
+          startingPlayer
+        });
+
+        this.dom.dialogSettings.close();
+        this.render();
+        this.showToast('Custom layout initialized!');
+
+        if (this.game.gameMode === 'ai' && this.game.turn === 2) {
+          this.triggerAITurn();
+        }
+      }
+
+      openStatsDialog() {
+        this.updateStatsDisplay();
+        this.dom.dialogStats.showModal();
+      }
+
+      updateStatsDisplay() {
+        const stats = StorageManager.getStats();
+        this.dom.statTotalGames.textContent = stats.totalGames;
+
+        const winRate = stats.totalGames > 0
+          ? Math.round((stats.wins / stats.totalGames) * 100)
+          : 0;
+        this.dom.statWinRate.textContent = `${winRate}%`;
+        this.dom.statCurrentStreak.textContent = stats.currentStreak;
+        this.dom.statBestStreak.textContent = stats.bestStreak;
+
+        const easy = stats.byDifficulty.easy || { wins: 0, games: 0 };
+        const medium = stats.byDifficulty.medium || { wins: 0, games: 0 };
+        const master = stats.byDifficulty.master || { wins: 0, games: 0 };
+
+        this.dom.statRecordEasy.textContent = `${easy.wins} wins / ${easy.games} games`;
+        this.dom.statRecordMedium.textContent = `${medium.wins} wins / ${medium.games} games`;
+        this.dom.statRecordMaster.textContent = `${master.wins} wins / ${master.games} games`;
+      }
+
+      showToast(message, durationMs = 2400) {
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.textContent = message;
+        this.dom.toastContainer.appendChild(toast);
+
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => toast.remove(), 250);
+        }, durationMs);
+      }
+    }
+
+    // Launch on DOM ready
+    window.addEventListener('DOMContentLoaded', () => {
+      new NimApp();
+    });
+  })();
+  </script>
 </body>
 </html>
